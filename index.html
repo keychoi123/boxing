@@ -4,16 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#121212">
-    <title>ShadowFit 2027 AI Pro v6</title>
-    <!-- 引入 Google MediaPipe Pose 免費 AI 骨架辨識庫 -->
-    <script src="https://jsdelivr.net" crossorigin="anonymous"></script>
+    <title>ShadowFit Pro v7</title>
     <style>
         :root { --bg: #121212; --card: #1e1e1e; --primary: #ff4500; --blue: #29b6f6; --text: #ffffff; --text-muted: #a0a0a0; --border: #333333; --success: #00c853; --warn: #ffb300; }
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; }
         body { background-color: var(--bg); color: var(--text); padding-bottom: 80px; }
-        header { background: var(--card); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
-        header h1 { font-size: 1.1rem; color: var(--primary); font-weight: 800; }
-        .lang-btn { background: #333; color: #fff; border: 1px solid #555; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; cursor: pointer; font-weight: bold; }
+        header { background: var(--card); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+        header h1 { font-size: 1.05rem; color: var(--primary); font-weight: 800; }
+        .hdr-btns { display: flex; gap: 6px; }
+        .lang-btn { background: #333; color: #fff; border: 1px solid #555; padding: 5px 10px; border-radius: 20px; font-size: 0.78rem; cursor: pointer; font-weight: bold; }
         .container { padding: 12px; max-width: 600px; margin: 0 auto; }
         .card { background: var(--card); border-radius: 12px; padding: 15px; margin-bottom: 12px; border: 1px solid var(--border); transition: 0.3s; }
         .card.fighting-glow { border-color: var(--primary); box-shadow: 0 0 15px rgba(255, 69, 0, 0.25); }
@@ -33,6 +32,8 @@
         .btn-success { background: var(--success); }
         .btn-warn { background: var(--warn); color: #000; }
         .btn-del-item { background: #3a1c1c; color: #ff8a80; border: 1px solid #b71c1c; padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
+        .login-screen { position: fixed; inset: 0; background: #121212; z-index: 999; display: flex; flex-direction: column; justify-content: center; padding: 20px; overflow-y: auto; }
+        .user-chip { background: #262626; border: 1px solid #444; padding: 10px 14px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
         .pace-toggle { display: flex; background: #2a2a2a; border-radius: 8px; padding: 3px; margin-bottom: 10px; border: 1px solid #444; }
         .pace-btn { flex: 1; padding: 7px; border: none; background: none; color: #aaa; font-size: 0.8rem; font-weight: bold; border-radius: 6px; cursor: pointer; }
         .pace-btn.active { background: var(--primary); color: #fff; }
@@ -51,7 +52,8 @@
         .anim-stage { width: 155px; height: 155px; background: #222; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 1px solid #383838; flex-shrink: 0; }
         .ai-cam-wrap { width: 155px; height: 155px; background: #000; border-radius: 10px; position: relative; overflow: hidden; border: 1px solid #444; display: none; }
         .ai-cam-wrap video, .ai-cam-wrap canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-        .ai-badge { position: absolute; bottom: 4px; left: 4px; right: 4px; background: rgba(0,0,0,0.75); font-size: 0.7rem; padding: 2px 4px; border-radius: 4px; color: #00e676; font-weight: bold; z-index: 5; }
+        .ai-badge { position: absolute; bottom: 4px; left: 4px; right: 4px; background: rgba(0,0,0,0.8); font-size: 0.7rem; padding: 3px 4px; border-radius: 4px; color: #00e676; font-weight: bold; z-index: 5; }
+        .ai-loader { position: absolute; inset: 0; background: rgba(18,18,18,0.92); z-index: 10; display: flex; flex-direction: column; justify-content: center; padding: 10px; text-align: center; }
         .next-preview { background: #262626; padding: 6px 10px; border-radius: 6px; font-size: 0.8rem; color: #ffb74d; margin-top: 8px; border-left: 3px solid #ffb74d; text-align: left; }
         .step-pills { display: flex; justify-content: center; gap: 5px; margin-bottom: 6px; flex-wrap: wrap; }
         .step-pill { background: #2a2a2a; color: #888; padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; }
@@ -69,16 +71,42 @@
     </style>
 </head>
 <body>
+<!-- 8-DIGIT PIN LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+    <div class="card" style="max-width:420px; width:100%; margin:0 auto; border-color:var(--primary);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h2 style="margin:0; color:var(--primary); font-size:1.25rem;">🥊 ShadowFit Pro v7</h2>
+            <button class="lang-btn" onclick="toggleLang()" id="loginLangBtn">廣東話 / EN</button>
+        </div>
+        <p style="font-size:0.85rem; color:#ccc; margin-bottom:12px;" id="t-login-desc">請輸入 8 位數字 PIN 碼登入或建立專屬帳號（資料完全獨立儲存）：</p>
+        
+        <div id="savedUsersList" style="margin-bottom:12px;"></div>
+
+        <div class="form-group">
+            <label id="t-lbl-uname">用戶名稱 (Name)</label>
+            <input type="text" id="loginName" placeholder="例如：阿強 / Alex">
+        </div>
+        <div class="form-group">
+            <label id="t-lbl-pin">8 位數字 PIN 碼 (8-Digit PIN)</label>
+            <input type="password" inputmode="numeric" maxlength="8" id="loginPin" placeholder="輸入8位數字 (例: 19950815)">
+        </div>
+        <button class="btn btn-success" onclick="handleLogin()" id="t-btn-login">🔓 登入 / 建立專屬空間</button>
+    </div>
+</div>
+
 <header>
-    <h1>🥊 ShadowFit 2027 AI Pro</h1>
-    <button class="lang-btn" onclick="toggleLang()" id="langBtn">廣東話 / EN</button>
+    <h1 id="hdrTitle">🥊 ShadowFit Pro</h1>
+    <div class="hdr-btns">
+        <button class="lang-btn" onclick="logoutUser()" id="btnLogout">🚪 登出</button>
+        <button class="lang-btn" onclick="toggleLang()" id="langBtn">廣東話 / EN</button>
+    </div>
 </header>
 
 <div class="container">
-    <!-- TAB 1: 訓練、AI 骨架錄影與音樂 -->
+    <!-- TAB 1: AI 訓練與計時器 -->
     <div id="tab-train" class="tab-content active">
         <div class="card">
-            <h2 id="t-goal-title">🎯 2027年6月23日 減重 16kg 目標</h2>
+            <h2 id="t-goal-title">🎯 個人減重目標進度</h2>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:#aaa;">
                 <span id="t-days-left">距離目標：-- 天</span>
                 <span id="t-weight-prog">已減：0.0 / 16.0 kg</span>
@@ -103,8 +131,6 @@
             <div style="text-align:center;"><span class="timer-status" id="timerStatus">READY</span></div>
             <div class="timer-display" id="timerDisplay">03:00</div>
             <div style="text-align:center; font-size:0.82rem; color:#aaa; margin-bottom:6px;" id="roundIndicator"></div>
-
-            <!-- 雙視窗：左邊標準動作動畫 ＋ 右邊即時 AI 骨架鏡頭 -->
             <div class="coach-box">
                 <div class="visual-split">
                     <div class="anim-stage" id="animStage"></div>
@@ -112,6 +138,11 @@
                         <video id="camVideo" autoplay playsinline muted></video>
                         <canvas id="aiCanvas" width="155" height="155"></canvas>
                         <div class="ai-badge" id="aiStatusBadge">AI 準備中...</div>
+                        <div class="ai-loader" id="aiLoaderBox">
+                            <div style="font-size:0.75rem; color:#ffb74d; font-weight:bold; margin-bottom:6px;" id="aiLoadTxt">⏳ 首次下載 AI 模型 (僅需一次)...</div>
+                            <div class="progress-wrap"><div class="progress-bar" id="aiLoadBar" style="width:15%;"></div></div>
+                            <div style="font-size:0.7rem; color:#aaa; margin-top:4px;" id="aiLoadPct">15%</div>
+                        </div>
                     </div>
                 </div>
                 <div class="step-pills" id="stepPills"></div>
@@ -141,14 +172,14 @@
         </div>
     </div>
 
-    <!-- TAB 2: 按日期分類的 AI 影片重播庫 -->
+    <!-- TAB 2: 按日期分類的 AI 影片重播庫 (已修正方向不倒轉) -->
     <div id="tab-videos" class="tab-content">
         <div class="card">
             <h2 id="t-vid-title">🎬 AI 錄影重播庫 (按日期分類)</h2>
             <div style="font-size:0.8rem; color:#aaa; margin-bottom:8px;" id="t-vid-sub">點擊任何一段錄影可進行 0.5x 慢動作重播與下載保存：</div>
             <div id="replayPlayerBox" style="display:none; background:#111; padding:10px; border-radius:10px; margin-bottom:12px; border:1px solid var(--primary);">
                 <div style="font-size:0.85rem; font-weight:bold; color:#ffb74d; margin-bottom:6px;" id="replayTitle">正在重播...</div>
-                <video id="replayVideo" controls playsinline style="width:100%; border-radius:8px; transform:scaleX(-1);"></video>
+                <video id="replayVideo" controls playsinline style="width:100%; border-radius:8px;"></video>
                 <div class="row" style="margin-top:6px;">
                     <button class="btn btn-secondary btn-sm" onclick="document.getElementById('replayVideo').playbackRate=0.5">🐢 0.5x 慢動作</button>
                     <button class="btn btn-secondary btn-sm" onclick="document.getElementById('replayVideo').playbackRate=1.0">▶ 1.0x 正常速</button>
@@ -171,10 +202,10 @@
         </div>
     </div>
 
-    <!-- TAB 4: 科學計算 -->
+    <!-- TAB 4: 自訂目標與科學計算 -->
     <div id="tab-profile" class="tab-content">
         <div class="card">
-            <h2 id="t-prof-title">📊 個人數據與科學運算</h2>
+            <h2 id="t-prof-title">📊 個人目標設定與科學運算</h2>
             <div class="row">
                 <div class="form-group"><label id="t-lbl-gender">性別</label><select id="in-gender"><option value="male">男</option><option value="female">女</option></select></div>
                 <div class="form-group"><label id="t-lbl-age">年齡</label><input type="number" id="in-age" value="30"></div>
@@ -183,13 +214,17 @@
                 <div class="form-group"><label id="t-lbl-height">身高 (cm)</label><input type="number" id="in-height" value="175"></div>
                 <div class="form-group"><label id="t-lbl-start-w">初始體重 (kg)</label><input type="number" step="0.1" id="in-start-w" value="85"></div>
             </div>
-            <div class="form-group"><label id="t-lbl-curr-w">目前體重 (kg)</label><input type="number" step="0.1" id="in-curr-w" value="85"></div>
-            <button class="btn" onclick="saveAndCalculate()" id="t-btn-save">💾 儲存資料並運算</button>
+            <div class="row">
+                <div class="form-group"><label id="t-lbl-curr-w">目前體重 (kg)</label><input type="number" step="0.1" id="in-curr-w" value="85"></div>
+                <div class="form-group"><label id="t-lbl-target-w">目標體重 (kg)</label><input type="number" step="0.1" id="in-target-w" value="69"></div>
+            </div>
+            <div class="form-group"><label id="t-lbl-target-date">目標完成日期 (Target Date)</label><input type="date" id="in-target-date" value="2027-06-23"></div>
+            <button class="btn" onclick="saveAndCalculate()" id="t-btn-save">💾 儲存個人目標並更新標題</button>
             <div class="stats-grid">
                 <div class="stat-box"><div class="stat-label" id="t-res-bmr-lbl">BMR</div><div class="stat-val" id="res-bmr">--</div><div class="stat-label">kcal/日</div></div>
                 <div class="stat-box"><div class="stat-label" id="t-res-def-lbl">每日熱量赤字</div><div class="stat-val" id="res-deficit">--</div><div class="stat-label">kcal/日</div></div>
                 <div class="stat-box"><div class="stat-label" id="t-res-burn30-lbl">30分空拳消耗</div><div class="stat-val" id="res-burn30">--</div><div class="stat-label">kcal</div></div>
-                <div class="stat-box"><div class="stat-label" id="t-res-target-w-lbl">目標體重</div><div class="stat-val" id="res-target-w">--</div><div class="stat-label">kg</div></div>
+                <div class="stat-box"><div class="stat-label" id="t-res-target-w-lbl">距離目標尚餘</div><div class="stat-val" id="res-rem-w">--</div><div class="stat-label">kg</div></div>
             </div>
             <div class="formula-toggle" onclick="toggleFormula()" id="t-formula-btn" style="background:#262626;color:#ff8a65;padding:9px;border-radius:8px;font-size:0.85rem;cursor:pointer;text-align:center;margin-top:10px;border:1px dashed #555;">📖 查看科學公式與實例 ▼</div>
             <div class="formula-box" id="formulaBox" style="display:none;background:#181818;padding:12px;border-radius:8px;margin-top:8px;font-size:0.82rem;line-height:1.55;color:#ccc;border-left:3px solid var(--primary);"><div id="formulaContent"></div></div>
@@ -210,20 +245,30 @@
     <button class="active" onclick="switchTab('train', this)"><span>⏱️</span><span id="nav-train">AI訓練</span></button>
     <button onclick="switchTab('videos', this)"><span>🎬</span><span id="nav-videos">影片庫</span></button>
     <button onclick="switchTab('history', this)"><span>📅</span><span id="nav-history">打卡</span></button>
-    <button onclick="switchTab('profile', this)"><span>🧮</span><span id="nav-profile">計算</span></button>
+    <button onclick="switchTab('profile', this)"><span>🧮</span><span id="nav-profile">目標計算</span></button>
     <button onclick="switchTab('guide', this)"><span>📖</span><span id="nav-guide">總典</span></button>
 </nav>
 <script>
 let currentLang = localStorage.getItem('sf_lang') || 'zh';
 let currentPace = localStorage.getItem('sf_pace') || 'beginner';
+let activeUserPin = localStorage.getItem('sf_active_pin') || null;
 
 const i18n = {
     zh: {
-        goalTitle: "🎯 2027年6月23日 減重 16kg 目標", daysLeft: (d) => `距離目標：${d} 天`, weightProg: (lost) => `已減：${lost} / 16.0 kg`,
-        dailyAdvice: (kcal, mins) => `💡 科學建議：每日需製造 ${kcal} kcal 熱量赤字。建議飲食減 ${Math.round(kcal*0.55)} kcal，並做約 ${mins} 分鐘空拳（燒 ${Math.round(kcal*0.45)} kcal）。`,
+        loginDesc: "請輸入 8 位數字 PIN 碼登入或建立專屬帳號（資料完全獨立儲存）：",
+        lblUname: "用戶名稱 (Name)", lblPin: "8 位數字 PIN 碼 (8-Digit PIN)", btnLogin: "🔓 登入 / 建立專屬空間",
+        pinErr: "⚠️ 請輸入用戶名稱，並確保 PIN 碼為完整的 8 位數字！",
+        pinWrong: "❌ 密碼錯誤！此用戶名稱已存在，請輸入正確的 8 位數 PIN 碼。",
+        btnLogout: "🚪 登出", savedUsersTitle: "已有帳號（點擊快速填入名稱）：",
+        goalTitleLose: (dt, kg) => `🎯 ${dt} 減重 ${kg} kg 目標`,
+        goalTitleGain: (dt, kg) => `🎯 ${dt} 增重 ${kg} kg 目標`,
+        goalTitleKeep: (dt) => `🎯 ${dt} 維持最佳體態目標`,
+        daysLeft: (d) => `距離目標：${d} 天`,
+        weightProg: (done, tot) => `進度：${done} / ${tot} kg`,
+        dailyAdvice: (kcal, mins) => `💡 科學建議：每日需製造 ${kcal} kcal 熱量調整。建議飲食調整 ${Math.round(kcal*0.55)} kcal，並做約 ${mins} 分鐘空拳（燒 ${Math.round(kcal*0.45)} kcal）。`,
         timerTitle: "⏱️ AI 粵語慢動作跟練計時器", paceBeg: "🐢 初學者慢速 (12秒做1組)", pacePro: "🔥 進階標準 (7秒做1組)",
         camOn: "📹 開啟 AI 鏡頭＋自動分段錄影", camOff: "⏹ 關閉 AI 鏡頭",
-        camAlertHttp: "⚠️ 安全限制：必須將檔案上傳成 https:// 網址（如 Tiiny Host）開啟，Android 瀏覽器才允許啟用前置鏡頭與 AI 骨架辨識！",
+        camAlertHttp: "⚠️ 安全限制：必須透過 https:// 網址（GitHub Pages）開啟，Android 瀏覽器才允許啟用鏡頭與 AI 骨架！",
         lblRounds: "總回合數", lblIntensity: "訓練強度", roundOpt6: "6 回合 (24分)", roundOpt8: "8 回合 (32分)", roundOpt10: "10 回合 (40分)",
         metOpt1: "中低 (5.5 METs)", metOpt2: "高強 (7.8 METs)", metOpt3: "極限 (8.5 METs)",
         ready: "⚪ 準備就緒 (READY)", fighting: "🔥 戰鬥進行中 (FIGHT)", resting: "😮‍💨 回合休息 (保持踏步)", paused: "⏸️ 已暫停 (PAUSED)", finished: "🎉 訓練完成！",
@@ -232,25 +277,34 @@ const i18n = {
         nextWait: "⏭ 下一招預告：等待開始...", nextCall: (txt) => `⏭ 下一招預告：【做 1 組】${txt}`,
         btnStart: "▶ 開始", btnResume: "▶ 繼續", btnPause: "⏸ 暫停", btnReset: "↺ 重設", btnSaveLog: "✅ 儲存熱量打卡",
         musicInit: "🎵 尚未選擇手機本地音樂 (支援語音自動避讓)", btnPickMusic: "📂 選歌", btnPlayMusic: "⏯ 播放/暫停", btnNextMusic: "⏭ 下一首",
-        vidTitle: "🎬 AI 錄影重播庫 (按日期自動分類)", vidSub: "訓練時開啟 AI 鏡頭，每組動作會自動分段儲存於此：",
+        vidTitle: "🎬 AI 錄影重播庫 (按日期自動分類)", vidSub: "點擊任何一段錄影可進行 0.5x 慢動作重播與下載保存：",
         noVid: "暫無錄影紀錄。開啟 AI 鏡頭並開始訓練，每組動作完成後會自動按日期歸檔！",
         histTitle: "📅 熱量打卡紀錄", totSessLbl: "累計訓練", totKcalLbl: "累計燃燒", delBtn: "🗑️ 刪除",
         noHist: "暫無打卡紀錄！", confirmDelSingle: "確定要刪除此紀錄嗎？", savedLogAlert: "🎉 打卡已儲存！",
-        profTitle: "📊 個人數據與科學運算", lblGender: "性別", optMale: "男", optFemale: "女",
+        profTitle: "📊 個人目標設定與科學運算", lblGender: "性別", optMale: "男", optFemale: "女",
         lblAge: "年齡", lblHeight: "身高 (cm)", lblStartW: "初始體重 (kg)", lblCurrW: "目前體重 (kg)",
-        btnSave: "💾 儲存資料並運算", savedAlert: "✅ 資料已儲存並重新運算！",
-        resBmrLbl: "基礎代謝 (BMR)", resDefLbl: "每日熱量赤字", resBurn30Lbl: "30分空拳消耗", resTargetWLbl: "目標體重 (-16kg)",
+        lblTargetW: "目標體重 (kg)", lblTargetDate: "目標完成日期",
+        btnSave: "💾 儲存個人目標並更新標題", savedAlert: "✅ 個人目標已儲存，首頁標題與熱量已自動更新！",
+        resBmrLbl: "基礎代謝 (BMR)", resDefLbl: "每日熱量目標", resBurn30Lbl: "30分空拳消耗", resTargetWLbl: "距離目標尚餘",
         formulaBtn: "📖 查看科學公式與實例 ▼",
-        navTrain: "AI訓練", navVideos: "影片庫", navHistory: "打卡", navProfile: "計算", navGuide: "總典",
+        navTrain: "AI訓練", navVideos: "影片庫", navHistory: "打卡", navProfile: "目標計算", navGuide: "總典",
         guideTitle: "📖 影子拳擊全動作總典 (10大招式)", guideSub: "藍＝左手/左腳；橙＝右手/右腳。點擊「🔊 聽示範」預習：", speakDemoBtn: "🔊 聽粵語示範",
-        formulaHtml: `<h4>1. BMR (Mifflin-St Jeor)</h4>• 男：<code>(10×體重)+(6.25×身高)-(5×年齡)+5</code><br>• 女：<code>(10×體重)+(6.25×身高)-(5×年齡)-161</code><h4>2. 減重 16kg 赤字</h4>1kg 脂肪 = <b>7,700 kcal</b>，16kg = <b>123,200 kcal</b> ÷ 剩餘天數。<h4>3. 空拳消耗 (METs)</h4><code>METs × 體重(kg) × 時間(小時)</code>`
+        formulaHtml: `<h4>1. BMR (Mifflin-St Jeor)</h4>• 男：<code>(10×體重)+(6.25×身高)-(5×年齡)+5</code><br>• 女：<code>(10×體重)+(6.25×身高)-(5×年齡)-161</code><h4>2. 減重熱量缺口</h4>1kg 脂肪 = <b>7,700 kcal</b> × 尚餘公斤數 ÷ 剩餘天數。<h4>3. 空拳消耗 (METs)</h4><code>METs × 體重(kg) × 時間(小時)</code>`
     },
     en: {
-        goalTitle: "🎯 Goal: Lose 16kg by June 23, 2027", daysLeft: (d) => `Days Left: ${d} days`, weightProg: (lost) => `Lost: ${lost} / 16.0 kg`,
-        dailyAdvice: (kcal, mins) => `💡 Plan: ${kcal} kcal daily deficit. Cut ~${Math.round(kcal*0.55)} kcal via diet & burn ~${Math.round(kcal*0.45)} kcal with ${mins}m boxing.`,
+        loginDesc: "Enter an 8-digit PIN to log in or create your private profile:",
+        lblUname: "User Name", lblPin: "8-Digit PIN", btnLogin: "🔓 Login / Create Profile",
+        pinErr: "⚠️ Please enter a name and an exact 8-digit PIN!",
+        pinWrong: "❌ Incorrect PIN for this existing user!",
+        btnLogout: "🚪 Logout", savedUsersTitle: "Existing Profiles (Tap to select):",
+        goalTitleLose: (dt, kg) => `🎯 Lose ${kg} kg by ${dt}`,
+        goalTitleGain: (dt, kg) => `🎯 Gain ${kg} kg by ${dt}`,
+        goalTitleKeep: (dt) => `🎯 Maintain Peak Fitness by ${dt}`,
+        daysLeft: (d) => `Days Left: ${d} days`, weightProg: (done, tot) => `Progress: ${done} / ${tot} kg`,
+        dailyAdvice: (kcal, mins) => `💡 Plan: ${kcal} kcal/day adjustment. Diet ~${Math.round(kcal*0.55)} kcal + ${mins}m boxing (~${Math.round(kcal*0.45)} kcal).`,
         timerTitle: "⏱️ AI Mirror Visual Coach Timer", paceBeg: "🐢 Beginner (12s / 1 Set)", pacePro: "🔥 Pro (7s / 1 Set)",
         camOn: "📹 Enable AI Camera + Auto-Clip", camOff: "⏹ Stop AI Camera",
-        camAlertHttp: "⚠️ Security Notice: Open this app via an https:// URL (e.g. Tiiny Host) to enable the front camera and Google AI Pose tracking!",
+        camAlertHttp: "⚠️ Open this app via an https:// URL (GitHub Pages) to enable camera and AI tracking!",
         lblRounds: "Rounds", lblIntensity: "Intensity", roundOpt6: "6 Rounds (24m)", roundOpt8: "8 Rounds (32m)", roundOpt10: "10 Rounds (40m)",
         metOpt1: "Moderate (5.5 METs)", metOpt2: "Vigorous (7.8 METs)", metOpt3: "Max HIIT (8.5 METs)",
         ready: "⚪ READY", fighting: "🔥 FIGHTING", resting: "😮‍💨 REST", paused: "⏸️ PAUSED", finished: "🎉 DONE!",
@@ -259,63 +313,69 @@ const i18n = {
         nextWait: "⏭ Next Move Preview: Waiting...", nextCall: (txt) => `⏭ Next Move Preview: [1 Set] ${txt}`,
         btnStart: "▶ Start", btnResume: "▶ Resume", btnPause: "⏸ Pause", btnReset: "↺ Reset", btnSaveLog: "✅ Log Calories",
         musicInit: "🎵 No local music selected", btnPickMusic: "📂 Pick", btnPlayMusic: "⏯ Play/Pause", btnNextMusic: "⏭ Next",
-        vidTitle: "🎬 AI Video Replay Library (By Date)", vidSub: "Clips are auto-saved here by date when AI Camera is active:",
+        vidTitle: "🎬 AI Video Replay Library (By Date)", vidSub: "Tap any clip for 0.5x slow-motion replay or download:",
         noVid: "No video clips yet. Turn on AI Camera during a workout to auto-record each set!",
         histTitle: "📅 Calorie Log", totSessLbl: "Sessions", totKcalLbl: "Total Burned", delBtn: "🗑️ Del",
         noHist: "No logs yet!", confirmDelSingle: "Delete this record?", savedLogAlert: "🎉 Logged!",
-        profTitle: "📊 Profile & Science Math", lblGender: "Sex", optMale: "Male", optFemale: "Female",
+        profTitle: "📊 Custom Goal & Science Math", lblGender: "Sex", optMale: "Male", optFemale: "Female",
         lblAge: "Age", lblHeight: "Height (cm)", lblStartW: "Start Weight (kg)", lblCurrW: "Current Weight (kg)",
-        btnSave: "💾 Save & Calculate", savedAlert: "✅ Saved & updated!",
-        resBmrLbl: "BMR", resDefLbl: "Daily Deficit", resBurn30Lbl: "30m Burn", resTargetWLbl: "Target (-16kg)",
+        lblTargetW: "Target Weight (kg)", lblTargetDate: "Target Date",
+        btnSave: "💾 Save Goal & Update Title", savedAlert: "✅ Goal saved! Title and calories updated.",
+        resBmrLbl: "BMR", resDefLbl: "Daily Target", resBurn30Lbl: "30m Burn", resTargetWLbl: "Remaining",
         formulaBtn: "📖 View Formulas & Examples ▼",
-        navTrain: "AI Train", navVideos: "Videos", navHistory: "Logs", navProfile: "Math", navGuide: "Index",
+        navTrain: "AI Train", navVideos: "Videos", navHistory: "Logs", navProfile: "Goals", navGuide: "Index",
         guideTitle: "📖 10-Move Visual Dictionary", guideSub: "Blue = Left/Lead; Orange = Right/Rear. Tap Voice Demo:", speakDemoBtn: "🔊 Voice Demo",
-        formulaHtml: `<h4>1. BMR</h4>• Male: <code>(10×kg)+(6.25×cm)-(5×age)+5</code><br>• Female: <code>(10×kg)+(6.25×cm)-(5×age)-161</code><h4>2. Deficit</h4>16kg = <b>123,200 kcal</b> ÷ Days Left.<h4>3. Burn</h4><code>METs × kg × Hours</code>`
+        formulaHtml: `<h4>1. BMR</h4>• Male: <code>(10×kg)+(6.25×cm)-(5×age)+5</code><br>• Female: <code>(10×kg)+(6.25×cm)-(5×age)-161</code><h4>2. Deficit</h4><b>7,700 kcal</b> × Remaining kg ÷ Days Left.<h4>3. Burn</h4><code>METs × kg × Hours</code>`
     }
 };
+// --- 8-DIGIT PIN MULTI-USER AUTH SYSTEM ---
+function renderLoginUsers() {
+    const accounts = JSON.parse(localStorage.getItem('sf_accounts')) || {};
+    const names = Object.keys(accounts);
+    const box = document.getElementById('savedUsersList');
+    if (!names.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div style="font-size:0.78rem;color:#aaa;margin-bottom:6px;">${i18n[currentLang].savedUsersTitle}</div>` +
+        names.map(n => `<div class="user-chip" onclick="document.getElementById('loginName').value='${n}';document.getElementById('loginPin').focus();"><span>👤 <b>${n}</b></span><span style="font-size:0.75rem;color:#ff8a65;">🔒 PIN</span></div>`).join('');
+}
+
+function handleLogin() {
+    const name = document.getElementById('loginName').value.trim();
+    const pin = document.getElementById('loginPin').value.trim();
+    if (!name || !/^\d{8}$/.test(pin)) { alert(i18n[currentLang].pinErr); return; }
+    const accounts = JSON.parse(localStorage.getItem('sf_accounts')) || {};
+    if (accounts[name] && accounts[name] !== pin) { alert(i18n[currentLang].pinWrong); return; }
+    accounts[name] = pin;
+    localStorage.setItem('sf_accounts', JSON.stringify(accounts));
+    activeUserPin = `${name}_${pin}`;
+    localStorage.setItem('sf_active_pin', activeUserPin);
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('hdrTitle').innerText = `🥊 ${name}`;
+    applyLanguage();
+}
+
+function logoutUser() {
+    if (isRunning) pauseTimer();
+    if (aiCameraActive) toggleAICamera();
+    activeUserPin = null;
+    localStorage.removeItem('sf_active_pin');
+    document.getElementById('loginPin').value = '';
+    document.getElementById('loginScreen').style.display = 'flex';
+    renderLoginUsers();
+}
+
+function uKey(base) { return `${base}_${activeUserPin || 'guest'}`; }
+
 // --- 10-MOVE MIRROR SVG ENGINE (藍=左手/左腳, 橙=右手/右腳) ---
 function getMirrorBoxerSVG(pose) {
-    const body = `
-        <ellipse cx="95" cy="158" rx="42" ry="5" fill="#111"/>
-        <path d="M78 102 L72 154 M112 102 L118 154" stroke="#666" stroke-width="10" stroke-linecap="round"/>
-        <rect x="74" y="50" width="42" height="56" rx="15" fill="#3a3a3a" stroke="#555" stroke-width="2"/>
-        <circle cx="95" cy="29" r="14" fill="#4a4a4a" stroke="#777" stroke-width="2"/>
-        <circle cx="90" cy="27" r="2" fill="#fff"/><circle cx="100" cy="27" r="2" fill="#fff"/>
-    `;
+    const body = `<ellipse cx="95" cy="158" rx="42" ry="5" fill="#111"/><path d="M78 102 L72 154 M112 102 L118 154" stroke="#666" stroke-width="10" stroke-linecap="round"/><rect x="74" y="50" width="42" height="56" rx="15" fill="#3a3a3a" stroke="#555" stroke-width="2"/><circle cx="95" cy="29" r="14" fill="#4a4a4a" stroke="#777" stroke-width="2"/><circle cx="90" cy="27" r="2" fill="#fff"/><circle cx="100" cy="27" r="2" fill="#fff"/>`;
     const poses = {
-        guard: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
-            <circle cx="72" cy="46" r="13" fill="#29b6f6" stroke="#fff" stroke-width="2"/><text x="72" y="50" font-size="11" font-weight="bold" fill="#000" text-anchor="middle">L</text>
-            <circle cx="118" cy="46" r="13" fill="#ff4500" stroke="#fff" stroke-width="2"/><text x="118" y="50" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">R</text>
-            <text x="95" y="171" font-size="11" fill="#aaa" font-weight="bold" text-anchor="middle">GUARD 雙手護下巴</text></svg>`,
-        jab: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
-            <circle cx="118" cy="46" r="11" fill="#ff4500" opacity="0.55"/>
-            <circle cx="64" cy="50" r="22" fill="#29b6f6" stroke="#fff" stroke-width="3"/><text x="64" y="55" font-size="14" font-weight="900" fill="#000" text-anchor="middle">1 左刺</text>
-            <text x="95" y="171" font-size="11" fill="#29b6f6" font-weight="bold" text-anchor="middle">1 JAB 前手(藍)直線刺出</text></svg>`,
-        cross: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
-            <circle cx="72" cy="46" r="11" fill="#29b6f6" opacity="0.55"/>
-            <circle cx="126" cy="50" r="22" fill="#ff4500" stroke="#fff" stroke-width="3"/><text x="126" y="55" font-size="14" font-weight="900" fill="#fff" text-anchor="middle">2 右直</text>
-            <path d="M135 115 Q110 100 85 110" stroke="#ffb74d" stroke-width="3" fill="none"/>
-            <text x="95" y="171" font-size="11" fill="#ff8a65" font-weight="bold" text-anchor="middle">2 CROSS 後手(橙)轉髖直拳</text></svg>`,
-        hookL: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
-            <circle cx="118" cy="46" r="11" fill="#ff4500" opacity="0.55"/>
-            <path d="M26 42 Q60 22 98 44" stroke="#29b6f6" stroke-width="5" fill="none"/>
-            <circle cx="94" cy="45" r="21" fill="#29b6f6" stroke="#fff" stroke-width="3"/><text x="94" y="50" font-size="14" font-weight="900" fill="#000" text-anchor="middle">3 左勾</text>
-            <text x="95" y="171" font-size="11" fill="#29b6f6" font-weight="bold" text-anchor="middle">3 LEAD HOOK 左手橫向平勾</text></svg>`,
-        hookR: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
-            <circle cx="72" cy="46" r="11" fill="#29b6f6" opacity="0.55"/>
-            <path d="M164 42 Q130 22 92 44" stroke="#ff4500" stroke-width="5" fill="none"/>
-            <circle cx="96" cy="45" r="21" fill="#ff4500" stroke="#fff" stroke-width="3"/><text x="96" y="50" font-size="14" font-weight="900" fill="#fff" text-anchor="middle">4 右勾</text>
-            <text x="95" y="171" font-size="11" fill="#ff8a65" font-weight="bold" text-anchor="middle">4 REAR HOOK 右手橫向平勾</text></svg>`,
-        upperL: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
-            <circle cx="118" cy="46" r="11" fill="#ff4500" opacity="0.55"/>
-            <path d="M72 95 L72 42" stroke="#29b6f6" stroke-width="5" fill="none"/>
-            <circle cx="72" cy="54" r="21" fill="#29b6f6" stroke="#fff" stroke-width="3"/><text x="72" y="59" font-size="14" font-weight="900" fill="#000" text-anchor="middle">5 左上</text>
-            <text x="95" y="171" font-size="11" fill="#29b6f6" font-weight="bold" text-anchor="middle">5 LEAD UPPERCUT 左手上勾</text></svg>`,
-        upperR: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
-            <circle cx="72" cy="46" r="11" fill="#29b6f6" opacity="0.55"/>
-            <path d="M118 95 L118 42" stroke="#ff4500" stroke-width="5" fill="none"/>
-            <circle cx="118" cy="54" r="21" fill="#ff4500" stroke="#fff" stroke-width="3"/><text x="118" y="59" font-size="14" font-weight="900" fill="#fff" text-anchor="middle">6 右上</text>
-            <text x="95" y="171" font-size="11" fill="#ff8a65" font-weight="bold" text-anchor="middle">6 REAR UPPERCUT 右手上勾</text></svg>`,
+        guard: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}<circle cx="72" cy="46" r="13" fill="#29b6f6" stroke="#fff" stroke-width="2"/><text x="72" y="50" font-size="11" font-weight="bold" fill="#000" text-anchor="middle">L</text><circle cx="118" cy="46" r="13" fill="#ff4500" stroke="#fff" stroke-width="2"/><text x="118" y="50" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">R</text><text x="95" y="171" font-size="11" fill="#aaa" font-weight="bold" text-anchor="middle">GUARD 雙手護下巴</text></svg>`,
+        jab: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}<circle cx="118" cy="46" r="11" fill="#ff4500" opacity="0.55"/><circle cx="64" cy="50" r="22" fill="#29b6f6" stroke="#fff" stroke-width="3"/><text x="64" y="55" font-size="14" font-weight="900" fill="#000" text-anchor="middle">1 左刺</text><text x="95" y="171" font-size="11" fill="#29b6f6" font-weight="bold" text-anchor="middle">1 JAB 前手(藍)直線刺出</text></svg>`,
+        cross: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}<circle cx="72" cy="46" r="11" fill="#29b6f6" opacity="0.55"/><circle cx="126" cy="50" r="22" fill="#ff4500" stroke="#fff" stroke-width="3"/><text x="126" y="55" font-size="14" font-weight="900" fill="#fff" text-anchor="middle">2 右直</text><path d="M135 115 Q110 100 85 110" stroke="#ffb74d" stroke-width="3" fill="none"/><text x="95" y="171" font-size="11" fill="#ff8a65" font-weight="bold" text-anchor="middle">2 CROSS 後手(橙)轉髖直拳</text></svg>`,
+        hookL: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}<circle cx="118" cy="46" r="11" fill="#ff4500" opacity="0.55"/><path d="M26 42 Q60 22 98 44" stroke="#29b6f6" stroke-width="5" fill="none"/><circle cx="94" cy="45" r="21" fill="#29b6f6" stroke="#fff" stroke-width="3"/><text x="94" y="50" font-size="14" font-weight="900" fill="#000" text-anchor="middle">3 左勾</text><text x="95" y="171" font-size="11" fill="#29b6f6" font-weight="bold" text-anchor="middle">3 LEAD HOOK 左手橫向平勾</text></svg>`,
+        hookR: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}<circle cx="72" cy="46" r="11" fill="#29b6f6" opacity="0.55"/><path d="M164 42 Q130 22 92 44" stroke="#ff4500" stroke-width="5" fill="none"/><circle cx="96" cy="45" r="21" fill="#ff4500" stroke="#fff" stroke-width="3"/><text x="96" y="50" font-size="14" font-weight="900" fill="#fff" text-anchor="middle">4 右勾</text><text x="95" y="171" font-size="11" fill="#ff8a65" font-weight="bold" text-anchor="middle">4 REAR HOOK 右手橫向平勾</text></svg>`,
+        upperL: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}<circle cx="118" cy="46" r="11" fill="#ff4500" opacity="0.55"/><path d="M72 95 L72 42" stroke="#29b6f6" stroke-width="5" fill="none"/><circle cx="72" cy="54" r="21" fill="#29b6f6" stroke="#fff" stroke-width="3"/><text x="72" y="59" font-size="14" font-weight="900" fill="#000" text-anchor="middle">5 左上</text><text x="95" y="171" font-size="11" fill="#29b6f6" font-weight="bold" text-anchor="middle">5 LEAD UPPERCUT 左手上勾</text></svg>`,
+        upperR: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}<circle cx="72" cy="46" r="11" fill="#29b6f6" opacity="0.55"/><path d="M118 95 L118 42" stroke="#ff4500" stroke-width="5" fill="none"/><circle cx="118" cy="54" r="21" fill="#ff4500" stroke="#fff" stroke-width="3"/><text x="118" y="59" font-size="14" font-weight="900" fill="#fff" text-anchor="middle">6 右上</text><text x="95" y="171" font-size="11" fill="#ff8a65" font-weight="bold" text-anchor="middle">6 REAR UPPERCUT 右手上勾</text></svg>`,
         slip: `<svg viewBox="0 0 190 175" width="100%" height="100%">
             <ellipse cx="95" cy="158" rx="42" ry="5" fill="#111"/>
             <path d="M78 102 L72 154 M112 102 L118 154" stroke="#666" stroke-width="10" stroke-linecap="round"/>
@@ -372,9 +432,9 @@ function renderDictionary() {
         return `<div class="dict-card"><div class="dict-svg">${getMirrorBoxerSVG(m.pose)}</div><div style="flex:1;"><div style="font-size:0.98rem;font-weight:800;margin-bottom:4px;color:${titleColor}">${titleTxt}</div><div style="font-size:0.8rem;color:#ccc;line-height:1.4;margin-bottom:6px;">${descTxt}</div><button style="background:#333;color:#fff;border:1px solid #555;padding:4px 9px;border-radius:6px;font-size:0.78rem;cursor:pointer;" onclick="speakCommand('${speakTxt}')">${i18n[currentLang].speakDemoBtn}</button></div></div>`;
     }).join('');
 }
-// --- GOOGLE MEDIAPIPE AI POSE ENGINE (即時關節角度與防掉手糾錯) ---
-let aiCameraActive = false, camStream = null, poseDetector = null, aiLoopId = null;
-let aiTotalFrames = 0, aiGoodFrames = 0;
+// --- LAZY AI LOADER WITH PROGRESS BAR + REAL DYNAMIC PUNCH SCORING ---
+let aiCameraActive = false, camStream = null, poseDetector = null, aiLoopId = null, aiScriptLoaded = false;
+let prevWristL = null, prevWristR = null, activePunchFrames = 0, goodFormFrames = 0, totalTrackFrames = 0;
 
 function calcAngle(a, b, c) {
     const rad = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x);
@@ -382,7 +442,24 @@ function calcAngle(a, b, c) {
     return deg > 180 ? 360 - deg : deg;
 }
 
+function loadMediaPipeLazy(onProgress) {
+    return new Promise((resolve, reject) => {
+        if (window.Pose) { onProgress(100); resolve(); return; }
+        let pct = 15;
+        const simTimer = setInterval(() => { if (pct < 85) { pct += 7; onProgress(pct); } }, 400);
+        const cdnBase = ['https:/', 'cdn.jsdelivr.net', 'npm', '@mediapipe', 'pose@0.5.1675469404'].join('/');
+        const s = document.createElement('script');
+        s.src = cdnBase + '/pose.js';
+        s.crossOrigin = 'anonymous';
+        s.onload = () => { clearInterval(simTimer); onProgress(100); aiScriptLoaded = true; resolve(); };
+        s.onerror = () => { clearInterval(simTimer); reject(); };
+        document.head.appendChild(s);
+    });
+}
+
 function onPoseResults(results) {
+    const loader = document.getElementById('aiLoaderBox');
+    if (loader && loader.style.display !== 'none') loader.style.display = 'none';
     const canvas = document.getElementById('aiCanvas'), ctx = canvas.getContext('2d');
     const badge = document.getElementById('aiStatusBadge');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -391,7 +468,6 @@ function onPoseResults(results) {
         badge.style.color = "#ffb300"; return;
     }
     const lm = results.poseLandmarks;
-    // Draw arms skeleton (11:L-Shoulder, 13:L-Elbow, 15:L-Wrist, 12:R-Shoulder, 14:R-Elbow, 16:R-Wrist)
     const drawLimb = (p1, p2, col) => {
         ctx.beginPath(); ctx.moveTo(p1.x * 155, p1.y * 155); ctx.lineTo(p2.x * 155, p2.y * 155);
         ctx.strokeStyle = col; ctx.lineWidth = 3.5; ctx.stroke();
@@ -399,45 +475,69 @@ function onPoseResults(results) {
     drawLimb(lm[11], lm[13], '#29b6f6'); drawLimb(lm[13], lm[15], '#29b6f6');
     drawLimb(lm[12], lm[14], '#ff4500'); drawLimb(lm[14], lm[16], '#ff4500');
 
-    // AI Form Check: 1) Elbow Hyperextension (>172 deg) 2) Guard Drop (wrist below shoulder when not punching)
+    // 1. Real Movement Detection (Wrist velocity)
+    let speed = 0;
+    if (prevWristL && prevWristR) {
+        const dL = Math.hypot(lm[15].x - prevWristL.x, lm[15].y - prevWristL.y);
+        const dR = Math.hypot(lm[16].x - prevWristR.x, lm[16].y - prevWristR.y);
+        speed = dL + dR;
+    }
+    prevWristL = { x: lm[15].x, y: lm[15].y }; prevWristR = { x: lm[16].x, y: lm[16].y };
+
+    totalTrackFrames++;
+    const isMoving = speed > 0.035;
+    if (isMoving) activePunchFrames++;
+
+    // 2. Form Check (Elbow lock > 173 deg & Guard height)
     const angL = calcAngle(lm[11], lm[13], lm[15]), angR = calcAngle(lm[12], lm[14], lm[16]);
     const noseY = lm[0].y, lWristY = lm[15].y, rWristY = lm[16].y;
-    aiTotalFrames++;
-    let warning = "";
-    if (angL > 173 || angR > 173) {
-        warning = currentLang === 'zh' ? "⚠️ 手肘勿完全鎖死！" : "⚠️ Don't lock elbows!";
-    } else if (lWristY > noseY + 0.25 && rWristY > noseY + 0.25) {
-        warning = currentLang === 'zh' ? "⚠️ 雙手舉高護下巴！" : "⚠️ Keep hands up!";
-    }
 
-    if (warning) {
-        badge.innerText = warning; badge.style.color = "#ff5252";
+    let statusMsg = "", color = "#00e676";
+    if (angL > 173 || angR > 173) {
+        statusMsg = currentLang === 'zh' ? "⚠️ 手肘勿鎖死！" : "⚠️ Don't lock elbows!"; color = "#ff5252";
+    } else if (lWristY > noseY + 0.28 && rWristY > noseY + 0.28) {
+        statusMsg = currentLang === 'zh' ? "⚠️ 舉高雙手護下巴！" : "⚠️ Keep hands up!"; color = "#ff5252";
+    } else if (!isMoving) {
+        statusMsg = currentLang === 'zh' ? "💤 未偵測到出拳動作" : "💤 No punch detected"; color = "#ffb300";
     } else {
-        aiGoodFrames++;
-        const score = Math.round((aiGoodFrames / Math.max(1, aiTotalFrames)) * 100);
-        badge.innerText = currentLang === 'zh' ? `✅ 姿勢良好 (${score}%)` : `✅ Good Form (${score}%)`;
-        badge.style.color = "#00e676";
+        goodFormFrames++;
+        statusMsg = currentLang === 'zh' ? "🔥 出拳標準！" : "🔥 Great Punch!"; color = "#00e676";
     }
+    const realScore = computeRealAIScore();
+    badge.innerText = `${statusMsg} (${realScore}分)`;
+    badge.style.color = color;
 }
 
+function computeRealAIScore() {
+    if (totalTrackFrames < 10) return 0;
+    const activityRatio = Math.min(1, activePunchFrames / (totalTrackFrames * 0.28)); // Expect active motion >=28% of clip
+    const formRatio = activePunchFrames > 0 ? (goodFormFrames / activePunchFrames) : 0;
+    return Math.round((activityRatio * 50) + (formRatio * 50));
+}
+
+
 async function toggleAICamera() {
-    const wrap = document.getElementById('aiCamWrap'), btn = document.getElementById('btnToggleCam');
+    const wrap = document.getElementById('aiCamWrap'), btn = document.getElementById('btnToggleCam'), loader = document.getElementById('aiLoaderBox');
     if (aiCameraActive) {
         aiCameraActive = false; cancelAnimationFrame(aiLoopId);
         if (camStream) camStream.getTracks().forEach(t => t.stop());
         wrap.style.display = 'none'; btn.innerText = i18n[currentLang].camOn; btn.className = 'btn btn-secondary btn-sm';
         return;
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        alert(i18n[currentLang].camAlertHttp); return;
-    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert(i18n[currentLang].camAlertHttp); return; }
     try {
         camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 320, height: 320 }, audio: false });
         const vid = document.getElementById('camVideo'); vid.srcObject = camStream;
         wrap.style.display = 'block'; aiCameraActive = true;
         btn.innerText = i18n[currentLang].camOff; btn.className = 'btn btn-warn btn-sm';
+        loader.style.display = 'flex';
+        await loadMediaPipeLazy((p) => {
+            document.getElementById('aiLoadBar').style.width = p + '%';
+            document.getElementById('aiLoadPct').innerText = p + '%';
+        });
+        const cdnBase = ['https:/', 'cdn.jsdelivr.net', 'npm', '@mediapipe', 'pose@0.5.1675469404'].join('/');
         if (!poseDetector && window.Pose) {
-            poseDetector = new Pose({ locateFile: (f) => `https://jsdelivr.net{f}` });
+            poseDetector = new Pose({ locateFile: (f) => `${cdnBase}/${f}` });
             poseDetector.setOptions({ modelComplexity: 0, smoothLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
             poseDetector.onResults(onPoseResults);
         }
@@ -450,10 +550,12 @@ async function toggleAICamera() {
     } catch (err) { alert(i18n[currentLang].camAlertHttp); }
 }
 
-// --- INDEXEDDB VIDEO LIBRARY (按日期分類儲存與重播清單) ---
+
+
+// --- INDEXEDDB VIDEO LIBRARY (按用戶PIN碼隔離 + 日期分類) ---
 let vidDB = null, mediaRecorder = null, recordedChunks = [], currentClipMeta = null;
 
-const dbReq = indexedDB.open('ShadowFitVideosDB', 1);
+const dbReq = indexedDB.open('ShadowFitVideosDB_v7', 1);
 dbReq.onupgradeneeded = (e) => {
     const db = e.target.result;
     if (!db.objectStoreNames.contains('clips')) db.createObjectStore('clips', { keyPath: 'id', autoIncrement: true });
@@ -464,18 +566,18 @@ function startClipRecording(roundNum, comboName) {
     if (!aiCameraActive || !camStream) return;
     stopAndSaveClip();
     recordedChunks = [];
-    aiTotalFrames = 0; aiGoodFrames = 0;
+    totalTrackFrames = 0; activePunchFrames = 0; goodFormFrames = 0;
     const now = new Date();
     const dateFolder = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
     const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
-    currentClipMeta = { date: dateFolder, time: timeStr, round: roundNum, combo: comboName };
+    currentClipMeta = { owner: activeUserPin || 'guest', date: dateFolder, time: timeStr, round: roundNum, combo: comboName };
     try {
         mediaRecorder = new MediaRecorder(camStream);
         mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
         mediaRecorder.onstop = () => {
             if (!recordedChunks.length || !vidDB || !currentClipMeta) return;
             const blob = new Blob(recordedChunks, { type: 'video/webm' });
-            const score = aiTotalFrames > 0 ? Math.round((aiGoodFrames / aiTotalFrames) * 100) : 100;
+            const score = computeRealAIScore();
             const record = { ...currentClipMeta, score: score, blob: blob };
             const tx = vidDB.transaction('clips', 'readwrite');
             tx.objectStore('clips').add(record);
@@ -493,7 +595,8 @@ function renderVideoLibrary() {
     if (!vidDB) return;
     const tx = vidDB.transaction('clips', 'readonly');
     tx.objectStore('clips').getAll().onsuccess = (e) => {
-        const all = e.target.result.reverse();
+        const currentOwner = activeUserPin || 'guest';
+        const all = e.target.result.filter(x => x.owner === currentOwner).reverse();
         const container = document.getElementById('videoDateList');
         if (!all.length) { container.innerHTML = `<div style="text-align:center;color:#888;font-size:0.82rem;padding:15px;">${i18n[currentLang].noVid}</div>`; return; }
         const groups = {};
@@ -505,11 +608,11 @@ function renderVideoLibrary() {
                     <div class="vid-item">
                         <div>
                             <div style="font-weight:bold;color:#fff;">[R${c.round}] ${c.combo}</div>
-                            <div style="color:#aaa;font-size:0.75rem;">🕒 ${c.time} ｜ AI 評分：<span style="color:${c.score>=75?'#00e676':'#ffb300'};font-weight:bold;">${c.score}%</span></div>
+                            <div style="color:#aaa;font-size:0.75rem;">🕒 ${c.time} ｜ AI 評分：<span style="color:${c.score>=70?'#00e676':(c.score>0?'#ffb300':'#ff5252')};font-weight:bold;">${c.score}分</span></div>
                         </div>
                         <div style="display:flex;gap:5px;">
-                            <button class="btn-speak" onclick="playSavedClip(${c.id})">▶ 重播</button>
-                            <button class="btn-speak" onclick="downloadSavedClip(${c.id})">💾</button>
+                            <button class="btn-speak" style="background:#333;color:#fff;border:1px solid #555;padding:4px 8px;border-radius:6px;font-size:0.75rem;" onclick="playSavedClip(${c.id})">▶ 重播</button>
+                            <button class="btn-speak" style="background:#333;color:#fff;border:1px solid #555;padding:4px 8px;border-radius:6px;font-size:0.75rem;" onclick="downloadSavedClip(${c.id})">💾</button>
                             <button class="btn-del-item" onclick="deleteSavedClip(${c.id})">🗑️</button>
                         </div>
                     </div>`).join('')}
@@ -521,7 +624,7 @@ function playSavedClip(id) {
     vidDB.transaction('clips', 'readonly').objectStore('clips').get(id).onsuccess = (e) => {
         const c = e.target.result; if (!c) return;
         const box = document.getElementById('replayPlayerBox'), vid = document.getElementById('replayVideo');
-        document.getElementById('replayTitle').innerText = `🎬 ${c.date} [R${c.round}] ${c.combo} (AI: ${c.score}%)`;
+        document.getElementById('replayTitle').innerText = `🎬 ${c.date} [R${c.round}] ${c.combo} (AI: ${c.score}分)`;
         vid.src = URL.createObjectURL(c.blob); box.style.display = 'block'; vid.play();
     };
 }
@@ -580,7 +683,7 @@ const combos = {
     ]
 };
 
-// --- CANTONESE VOICE, MUSIC & CALORIE LOGS ---
+// --- CANTONESE VOICE, MUSIC & USER-ISOLATED CALORIE LOGS ---
 let cachedVoices = [];
 function loadVoices() { if ('speechSynthesis' in window) cachedVoices = window.speechSynthesis.getVoices(); }
 if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
@@ -609,29 +712,30 @@ function togglePlayMusic() { if (!playlist.length) { document.getElementById('mu
 function nextTrack() { if (playlist.length) playTrack(currentTrackIdx + 1); }
 
 function saveWorkoutLog(isAuto) {
-    const user = JSON.parse(localStorage.getItem('sf_user')) || { currW: 85 }, mets = parseFloat(document.getElementById('cfg-mets').value);
+    const user = JSON.parse(localStorage.getItem(uKey('sf_user'))) || { currW: 85 }, mets = parseFloat(document.getElementById('cfg-mets').value);
     const burned = Math.round(mets * user.currW * (totalWorkSeconds / 3600)), mins = Math.max(1, Math.round(totalWorkSeconds / 60));
     if (!isAuto && totalWorkSeconds < 10) { alert(currentLang === 'zh' ? "請先開始訓練至少 10 秒再打卡！" : "Train at least 10s first!"); return; }
-    const logs = JSON.parse(localStorage.getItem('sf_logs')) || [], now = new Date();
+    const logs = JSON.parse(localStorage.getItem(uKey('sf_logs'))) || [], now = new Date();
     const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
     logs.unshift({ id: Date.now(), date: dateStr, mins: mins, kcal: burned, weight: user.currW });
-    localStorage.setItem('sf_logs', JSON.stringify(logs)); renderHistory(); if (!isAuto) alert(i18n[currentLang].savedLogAlert);
+    localStorage.setItem(uKey('sf_logs'), JSON.stringify(logs)); renderHistory(); if (!isAuto) alert(i18n[currentLang].savedLogAlert);
 }
 
 function deleteSingleLog(index) {
     if (!confirm(i18n[currentLang].confirmDelSingle)) return;
-    const logs = JSON.parse(localStorage.getItem('sf_logs')) || []; logs.splice(index, 1);
-    localStorage.setItem('sf_logs', JSON.stringify(logs)); renderHistory();
+    const logs = JSON.parse(localStorage.getItem(uKey('sf_logs'))) || []; logs.splice(index, 1);
+    localStorage.setItem(uKey('sf_logs'), JSON.stringify(logs)); renderHistory();
 }
 
 function renderHistory() {
-    const logs = JSON.parse(localStorage.getItem('sf_logs')) || [];
+    const logs = JSON.parse(localStorage.getItem(uKey('sf_logs'))) || [];
     document.getElementById('res-tot-sess').innerText = logs.length;
     document.getElementById('res-tot-kcal').innerText = logs.reduce((s, x) => s + (x.kcal || 0), 0);
     const listEl = document.getElementById('historyList');
     if (!logs.length) { listEl.innerHTML = `<div style="text-align:center; color:#888; font-size:0.85rem; padding:15px;">${i18n[currentLang].noHist}</div>`; return; }
     listEl.innerHTML = logs.map((item, idx) => `<div class="log-item" style="background:#252525;padding:10px;border-radius:8px;margin-bottom:8px;border-left:3px solid var(--success);display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;"><div><div style="font-weight:bold;color:#fff;">📅 ${item.date}</div><div style="color:#aaa;font-size:0.8rem;">⏱️ ${item.mins} mins ｜ ⚖️ ${item.weight} kg ｜ <span style="color:#ff8a65;font-weight:bold;">🔥 ${item.kcal} kcal</span></div></div><button class="btn-del-item" onclick="deleteSingleLog(${idx})">${i18n[currentLang].delBtn}</button></div>`).join('');
 }
+// --- CUSTOM GOAL ENGINE (自動更新首頁標題與熱量計算) ---
 function setPace(pace) {
     currentPace = pace;
     localStorage.setItem('sf_pace', pace);
@@ -640,35 +744,61 @@ function setPace(pace) {
 }
 
 function loadUserData() {
-    const saved = JSON.parse(localStorage.getItem('sf_user')) || { gender: 'male', age: 30, height: 175, startW: 85, currW: 85 };
-    document.getElementById('in-gender').value = saved.gender; document.getElementById('in-age').value = saved.age;
-    document.getElementById('in-height').value = saved.height; document.getElementById('in-start-w').value = saved.startW;
-    document.getElementById('in-curr-w').value = saved.currW; runCalculations(saved);
+    const saved = JSON.parse(localStorage.getItem(uKey('sf_user'))) || {
+        gender: 'male', age: 30, height: 175, startW: 85, currW: 85, targetW: 69, targetDate: '2027-06-23'
+    };
+    document.getElementById('in-gender').value = saved.gender;
+    document.getElementById('in-age').value = saved.age;
+    document.getElementById('in-height').value = saved.height;
+    document.getElementById('in-start-w').value = saved.startW;
+    document.getElementById('in-curr-w').value = saved.currW;
+    document.getElementById('in-target-w').value = saved.targetW || (saved.startW - 16);
+    document.getElementById('in-target-date').value = saved.targetDate || '2027-06-23';
+    runCalculations(saved);
 }
 
 function saveAndCalculate() {
+    const startW = parseFloat(document.getElementById('in-start-w').value) || 85;
     const user = {
-        gender: document.getElementById('in-gender').value, age: parseFloat(document.getElementById('in-age').value) || 30,
-        height: parseFloat(document.getElementById('in-height').value) || 175, startW: parseFloat(document.getElementById('in-start-w').value) || 85,
-        currW: parseFloat(document.getElementById('in-curr-w').value) || 85
+        gender: document.getElementById('in-gender').value,
+        age: parseFloat(document.getElementById('in-age').value) || 30,
+        height: parseFloat(document.getElementById('in-height').value) || 175,
+        startW: startW,
+        currW: parseFloat(document.getElementById('in-curr-w').value) || startW,
+        targetW: parseFloat(document.getElementById('in-target-w').value) || (startW - 16),
+        targetDate: document.getElementById('in-target-date').value || '2027-06-23'
     };
-    localStorage.setItem('sf_user', JSON.stringify(user)); runCalculations(user); alert(i18n[currentLang].savedAlert);
+    localStorage.setItem(uKey('sf_user'), JSON.stringify(user));
+    runCalculations(user);
+    alert(i18n[currentLang].savedAlert);
 }
 
 function runCalculations(user) {
     let bmr = (10 * user.currW) + (6.25 * user.height) - (5 * user.age) + (user.gender === 'male' ? 5 : -161);
-    const daysLeft = Math.ceil(Math.max(new Date('2027-06-23T00:00:00') - new Date(), 86400000) / 86400000);
-    const targetW = (user.startW - 16).toFixed(1), lostW = Math.max(0, user.startW - user.currW).toFixed(1);
-    const dailyDeficit = Math.round((Math.max(0, user.currW - (user.startW - 16)) * 7700) / daysLeft);
+    const tDateStr = user.targetDate || '2027-06-23';
+    const daysLeft = Math.ceil(Math.max(new Date(tDateStr + 'T00:00:00') - new Date(), 86400000) / 86400000);
+    const totalChange = Math.abs(user.startW - user.targetW).toFixed(1);
+    const remW = Math.abs(user.currW - user.targetW).toFixed(1);
+    const doneW = Math.max(0, totalChange - remW).toFixed(1);
+    const dailyDeficit = Math.round((remW * 7700) / daysLeft);
     const burn30 = Math.round(7.8 * user.currW * 0.5);
     const recMins = Math.max(15, Math.round(((dailyDeficit * 0.45) / (7.8 * user.currW)) * 60));
 
-    document.getElementById('res-bmr').innerText = Math.round(bmr); document.getElementById('res-deficit').innerText = dailyDeficit;
-    document.getElementById('res-burn30').innerText = burn30; document.getElementById('res-target-w').innerText = targetW;
+    document.getElementById('res-bmr').innerText = Math.round(bmr);
+    document.getElementById('res-deficit').innerText = dailyDeficit;
+    document.getElementById('res-burn30').innerText = burn30;
+    document.getElementById('res-rem-w').innerText = remW;
+
     const t = i18n[currentLang];
-    document.getElementById('t-days-left').innerText = t.daysLeft(daysLeft); document.getElementById('t-weight-prog').innerText = t.weightProg(lostW);
+    if (user.targetW < user.startW) document.getElementById('t-goal-title').innerText = t.goalTitleLose(tDateStr, totalChange);
+    else if (user.targetW > user.startW) document.getElementById('t-goal-title').innerText = t.goalTitleGain(tDateStr, totalChange);
+    else document.getElementById('t-goal-title').innerText = t.goalTitleKeep(tDateStr);
+
+    document.getElementById('t-days-left').innerText = t.daysLeft(daysLeft);
+    document.getElementById('t-weight-prog').innerText = t.weightProg(doneW, totalChange);
     document.getElementById('t-daily-burn-advice').innerText = t.dailyAdvice(dailyDeficit, recMins);
-    document.getElementById('goalBar').style.width = Math.min(100, Math.max(0, (lostW / 16) * 100)) + '%';
+    const pct = totalChange > 0 ? Math.min(100, Math.max(0, (doneW / totalChange) * 100)) : 100;
+    document.getElementById('goalBar').style.width = pct + '%';
 }
 
 let timerInterval = null, isRunning = false, isPaused = false, isRest = false, currentRound = 1, secondsLeft = 180, totalWorkSeconds = 0, comboCountdown = 12;
@@ -699,7 +829,7 @@ function updateButtonStates(state) {
 function updateTimerUI() {
     document.getElementById('timerDisplay').innerText = `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`;
     const totalRounds = parseInt(document.getElementById('cfg-rounds').value), mets = parseFloat(document.getElementById('cfg-mets').value);
-    const user = JSON.parse(localStorage.getItem('sf_user')) || { currW: 85 };
+    const user = JSON.parse(localStorage.getItem(uKey('sf_user'))) || { currW: 85 };
     const burned = Math.round(mets * user.currW * (totalWorkSeconds / 3600));
     document.getElementById('roundIndicator').innerText = i18n[currentLang].roundInd(currentRound, totalRounds, burned);
 }
@@ -769,16 +899,19 @@ function resetTimer() {
 function applyLanguage() {
     const t = i18n[currentLang];
     document.getElementById('langBtn').innerText = currentLang === 'zh' ? '廣東話 / EN' : 'EN / 廣東話';
+    document.getElementById('loginLangBtn').innerText = currentLang === 'zh' ? '廣東話 / EN' : 'EN / 廣東話';
     document.getElementById('paceBeginner').innerText = t.paceBeg; document.getElementById('pacePro').innerText = t.pacePro;
     document.getElementById('btnToggleCam').innerText = aiCameraActive ? t.camOff : t.camOn;
     const map = {
-        't-goal-title': t.goalTitle, 't-timer-title': t.timerTitle, 't-lbl-rounds': t.lblRounds, 't-lbl-intensity': t.lblIntensity,
+        't-login-desc': t.loginDesc, 't-lbl-uname': t.lblUname, 't-lbl-pin': t.lblPin, 't-btn-login': t.btnLogin, 'btnLogout': t.btnLogout,
+        't-timer-title': t.timerTitle, 't-lbl-rounds': t.lblRounds, 't-lbl-intensity': t.lblIntensity,
         'btnReset': t.btnReset, 'btnSaveLog': t.btnSaveLog, 'btnPickMusic': t.btnPickMusic, 'btnPlayMusic': t.btnPlayMusic, 'btnNextMusic': t.btnNextMusic,
         't-vid-title': t.vidTitle, 't-vid-sub': t.vidSub, 't-hist-title': t.histTitle, 't-tot-sess-lbl': t.totSessLbl, 't-tot-kcal-lbl': t.totKcalLbl,
         't-prof-title': t.profTitle, 't-lbl-gender': t.lblGender, 't-lbl-age': t.lblAge, 't-lbl-height': t.lblHeight, 't-lbl-start-w': t.lblStartW,
-        't-lbl-curr-w': t.lblCurrW, 't-btn-save': t.btnSave, 't-res-bmr-lbl': t.resBmrLbl, 't-res-def-lbl': t.resDefLbl,
-        't-res-burn30-lbl': t.resBurn30Lbl, 't-res-target-w-lbl': t.resTargetWLbl, 't-formula-btn': t.formulaBtn,
-        't-guide-title': t.guideTitle, 't-guide-sub': t.guideSub, 'nav-train': t.navTrain, 'nav-videos': t.navVideos, 'nav-history': t.navHistory, 'nav-profile': t.navProfile, 'nav-guide': t.navGuide
+        't-lbl-curr-w': t.lblCurrW, 't-lbl-target-w': t.lblTargetW, 't-lbl-target-date': t.lblTargetDate, 't-btn-save': t.btnSave,
+        't-res-bmr-lbl': t.resBmrLbl, 't-res-def-lbl': t.resDefLbl, 't-res-burn30-lbl': t.resBurn30Lbl, 't-res-target-w-lbl': t.resTargetWLbl,
+        't-formula-btn': t.formulaBtn, 't-guide-title': t.guideTitle, 't-guide-sub': t.guideSub,
+        'nav-train': t.navTrain, 'nav-videos': t.navVideos, 'nav-history': t.navHistory, 'nav-profile': t.navProfile, 'nav-guide': t.navGuide
     };
     for (let id in map) { if (document.getElementById(id)) document.getElementById(id).innerText = map[id]; }
     const rSel = document.getElementById('cfg-rounds'); rSel.options[0].text = t.roundOpt6; rSel.options[1].text = t.roundOpt8; rSel.options[2].text = t.roundOpt10;
@@ -788,13 +921,17 @@ function applyLanguage() {
     else if (isPaused) { updateButtonStates('paused'); } else { updateButtonStates('running'); }
     if (!playlist.length) document.getElementById('musicTitle').innerText = t.musicInit;
     document.getElementById('formulaContent').innerHTML = t.formulaHtml;
-    setPace(currentPace); loadUserData(); updateTimerUI(); renderHistory(); renderDictionary(); renderVideoLibrary();
+    renderLoginUsers(); setPace(currentPace); loadUserData(); updateTimerUI(); renderHistory(); renderDictionary(); renderVideoLibrary();
 }
 
 function toggleLang() { currentLang = (currentLang === 'zh') ? 'en' : 'zh'; localStorage.setItem('sf_lang', currentLang); applyLanguage(); }
 function toggleFormula() { const b = document.getElementById('formulaBox'); b.style.display = (b.style.display === 'block') ? 'none' : 'block'; }
 function switchTab(tab, btn) { document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active')); document.querySelectorAll('nav button').forEach(e => e.classList.remove('active')); document.getElementById('tab-' + tab).classList.add('active'); btn.classList.add('active'); }
 
+if (activeUserPin) {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('hdrTitle').innerText = `🥊 ${activeUserPin.split('_')[0]}`;
+}
 playStepSequence([{pose:'guard',side:'D',label:'預備'}]);
 applyLanguage();
 </script>
