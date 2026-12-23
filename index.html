@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#121212">
-    <title>ShadowFit Pro v8</title>
+    <title>ShadowFit Pro v9</title>
     <style>
         :root { --bg: #121212; --card: #1e1e1e; --primary: #ff4500; --blue: #29b6f6; --text: #ffffff; --text-muted: #a0a0a0; --border: #333333; --success: #00c853; --warn: #ffb300; }
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; }
@@ -22,7 +22,7 @@
         .tab-content.active { display: block; }
         .form-group { margin-bottom: 10px; }
         label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
-        input, select, textarea { width: 100%; padding: 9px; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; color: #fff; font-size: 0.92rem; }
+        input, select { width: 100%; padding: 9px; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; color: #fff; font-size: 0.92rem; }
         .row { display: flex; gap: 8px; }
         .row > div { flex: 1; }
         .btn { width: 100%; padding: 11px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 0.92rem; font-weight: bold; cursor: pointer; margin-top: 6px; transition: 0.2s; }
@@ -31,6 +31,7 @@
         .btn-secondary { background: #333; }
         .btn-success { background: var(--success); }
         .btn-warn { background: var(--warn); color: #000; }
+        .btn-danger { background: #b71c1c; color: #fff; }
         .btn-del-item { background: #3a1c1c; color: #ff8a80; border: 1px solid #b71c1c; padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
         .login-screen { position: fixed; inset: 0; background: #121212; z-index: 999; display: flex; flex-direction: column; justify-content: center; padding: 20px; overflow-y: auto; }
         .user-chip { background: #262626; border: 1px solid #444; padding: 10px 14px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
@@ -41,8 +42,11 @@
         .stat-box { background: #262626; padding: 10px; border-radius: 8px; text-align: center; border: 1px solid #333; }
         .stat-val { font-size: 1.2rem; font-weight: 800; color: var(--primary); margin: 3px 0; }
         .stat-label { font-size: 0.74rem; color: var(--text-muted); }
+        .formula-toggle { background: #262626; color: #ff8a65; padding: 9px; border-radius: 8px; font-size: 0.84rem; cursor: pointer; text-align: center; margin-top: 12px; border: 1px dashed #555; }
+        .formula-box { display: none; background: #181818; padding: 12px; border-radius: 8px; margin-top: 8px; font-size: 0.82rem; line-height: 1.55; color: #ccc; border-left: 3px solid var(--primary); }
+        .formula-box code { background: #2c2c2c; padding: 2px 4px; border-radius: 4px; color: #ffb74d; }
         .progress-wrap { background: #333; border-radius: 10px; height: 10px; overflow: hidden; margin: 6px 0; }
-        .progress-bar { background: linear-gradient(90deg, #ff4500, #ff8c00); height: 100%; width: 0%; transition: width 0.3s; }
+        .progress-bar { background: linear-gradient(90deg, #ff4500, #ff8c00); height: 100%; width: 0%; transition: width 0.25s; }
         .combo-bar-wrap { background: #333; height: 6px; border-radius: 4px; overflow: hidden; margin: 8px 0; }
         .combo-bar { background: #00c853; height: 100%; width: 100%; transition: width 1s linear; }
         .timer-display { font-size: 3.2rem; font-weight: 900; text-align: center; margin: 2px 0; color: #fff; }
@@ -78,7 +82,7 @@
 <div class="login-screen" id="loginScreen">
     <div class="card" style="max-width:420px; width:100%; margin:0 auto; border-color:var(--primary);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h2 style="margin:0; color:var(--primary); font-size:1.25rem;">🥊 ShadowFit Pro v8</h2>
+            <h2 style="margin:0; color:var(--primary); font-size:1.25rem;">🥊 ShadowFit Pro v9</h2>
             <button class="lang-btn" onclick="toggleLang()" id="loginLangBtn">廣東話 / EN</button>
         </div>
         <p style="font-size:0.85rem; color:#ccc; margin-bottom:12px;" id="t-login-desc"></p>
@@ -163,6 +167,10 @@
 
             <div class="music-box" style="background:#252525; padding:10px; border-radius:8px; margin-top:10px; border:1px solid #3a3a3a;">
                 <div class="music-title" id="musicTitle"></div>
+                <div id="musicLoadWrap" style="display:none; margin-bottom:6px;">
+                    <div class="progress-wrap" style="height:8px;"><div class="progress-bar" id="musicLoadBar" style="background:#00c853; width:0%;"></div></div>
+                    <div style="font-size:0.74rem; color:#81c784; text-align:right;" id="musicLoadPct">0%</div>
+                </div>
                 <input type="file" id="musicInput" accept="audio/*" multiple style="display:none;" onchange="loadMusicFiles(event)">
                 <audio id="bgAudio" onended="nextTrack()" preload="none"></audio>
                 <div class="row" style="margin-bottom:6px;">
@@ -177,7 +185,7 @@
         </div>
     </div>
 
-    <!-- TAB 2: 按日期分類的 AI 影片重播庫 (支援重播時疊加 AI 骨架診斷) -->
+    <!-- TAB 2: 影片重播庫 -->
     <div id="tab-videos" class="tab-content">
         <div class="card">
             <h2 id="t-vid-title"></h2>
@@ -199,7 +207,7 @@
         </div>
     </div>
 
-    <!-- TAB 3: 熱量打卡紀錄 -->
+    <!-- TAB 3: 打卡紀錄 -->
     <div id="tab-history" class="tab-content">
         <div class="card">
             <h2 id="t-hist-title"></h2>
@@ -211,7 +219,7 @@
         </div>
     </div>
 
-    <!-- TAB 4: 即時自動計算 TDEE 與跨手機同步碼 -->
+    <!-- TAB 4: 完整 6 格自動計算、科學公式解釋、同步碼與雙重確認刪除用戶 -->
     <div id="tab-profile" class="tab-content">
         <div class="card">
             <h2 id="t-prof-title"></h2>
@@ -230,21 +238,26 @@
             </div>
             <div class="row">
                 <div class="form-group"><label id="t-lbl-target-w"></label><input type="number" step="0.1" id="in-target-w" value="69" oninput="autoSaveProfile()"></div>
-                <div class="form-group"><label id="t-lbl-target-date"></label><input type="date" id="in-target-date" value="2027-06-23" oninput="autoSaveProfile()"></div>
+                <div class="form-group"><label id="t-lbl-target-date"></label><input type="date" id="in-target-date" value="2027-06-23" onchange="autoSaveProfile()" oninput="autoSaveProfile()"></div>
             </div>
             <div class="stats-grid">
+                <div class="stat-box"><div class="stat-label" id="t-res-days-lbl"></div><div class="stat-val" id="res-days">--</div><div class="stat-label">Days</div></div>
+                <div class="stat-box"><div class="stat-label" id="t-res-remw-lbl"></div><div class="stat-val" id="res-remw">--</div><div class="stat-label">kg</div></div>
                 <div class="stat-box"><div class="stat-label" id="t-res-bmr-lbl"></div><div class="stat-val" id="res-bmr">--</div><div class="stat-label">kcal/day</div></div>
                 <div class="stat-box"><div class="stat-label" id="t-res-tdee-lbl"></div><div class="stat-val" id="res-tdee">--</div><div class="stat-label">kcal/day</div></div>
                 <div class="stat-box"><div class="stat-label" id="t-res-def-lbl"></div><div class="stat-val" id="res-deficit">--</div><div class="stat-label">kcal/day</div></div>
                 <div class="stat-box"><div class="stat-label" id="t-res-eat-lbl"></div><div class="stat-val" id="res-eat">--</div><div class="stat-label">kcal/day</div></div>
             </div>
-            <!-- 跨手機同步碼 -->
+            <div class="formula-toggle" onclick="toggleFormula()" id="t-formula-btn"></div>
+            <div class="formula-box" id="formulaBox"><div id="formulaContent"></div></div>
+
             <div style="margin-top:14px; padding-top:12px; border-top:1px dashed #444;">
                 <label id="t-sync-lbl"></label>
-                <div class="row">
+                <div class="row" style="margin-bottom:10px;">
                     <button class="btn btn-secondary btn-sm" onclick="exportSyncCode()" id="btnExportSync"></button>
                     <button class="btn btn-secondary btn-sm" onclick="importSyncCode()" id="btnImportSync"></button>
                 </div>
+                <button class="btn btn-danger btn-sm" onclick="deleteCurrentUserAccount()" id="btnDeleteUser"></button>
             </div>
         </div>
     </div>
@@ -258,7 +271,6 @@
         </div>
     </div>
 </div>
-
 <nav>
     <button class="active" onclick="switchTab('train', this)"><span>⏱️</span><span id="nav-train"></span></button>
     <button onclick="switchTab('videos', this)"><span>🎬</span><span id="nav-videos"></span></button>
@@ -299,14 +311,21 @@ const i18n = {
         noVid: "暫無錄影紀錄。開啟 AI 鏡頭並開始訓練，每組動作完成後會自動按日期歸檔！",
         histTitle: "📅 熱量打卡紀錄", totSessLbl: "累計訓練", totKcalLbl: "累計燃燒", delBtn: "🗑️ 刪除",
         noHist: "暫無打卡紀錄！", confirmDelSingle: "確定要刪除此紀錄嗎？", savedLogAlert: "🎉 打卡已儲存！",
-        profTitle: "📊 個人目標與 TDEE 自動計算", autoSaveHint: "⚡ 輸入任何數字即刻自動更新並儲存，無需手動按儲存：",
+        profTitle: "📊 個人目標與 TDEE 自動計算", autoSaveHint: "⚡ 更改任何數字或日期即刻自動更新並儲存：",
         lblGender: "性別", optMale: "男", optFemale: "女", lblAge: "年齡", lblHeight: "身高 (cm)",
         lblAct: "每週運動/重訓頻率", act1: "輕度 (每週1-3天 ×1.375)", act2: "中度 (每週3-5天 ×1.55)", act3: "高度 (每週6-7天 ×1.725)",
         lblStartW: "初始體重 (kg)", lblCurrW: "目前體重 (kg)", lblTargetW: "目標體重 (kg)", lblTargetDate: "目標完成日期",
-        resBmrLbl: "基礎代謝 (BMR)", resTdeeLbl: "每日總消耗 (TDEE)", resDefLbl: "每日熱量赤字", resEatLbl: "每日建議攝取上限",
+        resDaysLbl: "距離目標剩餘天數", resRemWLbl: "距離目標尚餘體重", resBmrLbl: "基礎代謝 (BMR)", resTdeeLbl: "每日總消耗 (TDEE)",
+        resDefLbl: "每日目標熱量赤字", resEatLbl: "每日建議攝取上限",
+        formulaBtn: "📖 點擊查看：背後科學計算公式與實例解釋 ▼",
+        formulaHtml: `<h4>1. 基礎代謝率 (BMR) 與每日總消耗 (TDEE)</h4>• 男 BMR：<code>(10×體重)+(6.25×身高)-(5×年齡)+5</code><br>• 女 BMR：<code>(10×體重)+(6.25×身高)-(5×年齡)-161</code><br>• <b>TDEE 每日總消耗</b> = <code>BMR × 活動係數(1.375~1.725)</code><h4>2. 目標日期與每日熱量赤字</h4>• 每減 1kg 脂肪需消耗 <b>7,700 kcal</b>。<br>• <b>每日熱量赤字</b> = <code>(尚餘體重 × 7,700) ÷ 距離目標剩餘天數</code><br>• <b>每日建議攝取上限</b> = <code>TDEE - 每日熱量赤字</code><h4>3. 空拳燃脂計算 (METs)</h4>• 公式：<code>METs × 體重(kg) × 時間(小時)</code>`,
         syncLbl: "🔄 跨手機資料同步（換手機時可匯出/匯入）：", btnExp: "📤 複製個人同步碼", btnImp: "📥 貼上同步碼還原",
         expOk: "✅ 已複製你的個人同步碼！請貼到 WhatsApp 傳給自己，在另一部手機登入後按「貼上還原」即可。",
         impPrompt: "請貼上從舊手機複製的個人同步碼：", impOk: "✅ 資料已成功還原至本機！", impErr: "❌ 同步碼格式不正確！",
+        btnDelUser: "🗑️ 刪除此用戶帳號與所有紀錄",
+        delUserConfirm1: (u) => `⚠️ 警告：確定要刪除用戶「${u}」及其所有體重設定、打卡與錄影紀錄嗎？`,
+        delUserConfirm2: "🚨 最後確認（雙重確認）：刪除後資料將永久消失且無法復原！確定執行嗎？",
+        delUserDone: "✅ 該用戶帳號與所有資料已徹底刪除。",
         navTrain: "AI訓練", navVideos: "影片庫", navHistory: "打卡", navProfile: "目標計算", navGuide: "總典",
         guideTitle: "📖 影子拳擊全動作總典 (10大招式)", guideSub: "藍＝左手/左腳；橙＝右手/右腳。點擊「🔊 聽示範」預習：", speakDemoBtn: "🔊 聽粵語示範",
         svgGuard: "GUARD 雙手護下巴", svgJab: "1 JAB 前手(藍)直線刺出", svgCross: "2 CROSS 後手(橙)轉髖直拳",
@@ -341,14 +360,21 @@ const i18n = {
         noVid: "No video clips yet. Turn on AI Camera during a workout to auto-record each set!",
         histTitle: "📅 Calorie Log", totSessLbl: "Sessions", totKcalLbl: "Total Burned", delBtn: "🗑️ Del",
         noHist: "No logs yet!", confirmDelSingle: "Delete this record?", savedLogAlert: "🎉 Logged!",
-        profTitle: "📊 Custom Goal & Live TDEE Math", autoSaveHint: "⚡ Auto-updates and saves instantly as you type:",
+        profTitle: "📊 Custom Goal & Live TDEE Math", autoSaveHint: "⚡ Auto-updates and saves instantly as you change any value:",
         lblGender: "Sex", optMale: "Male", optFemale: "Female", lblAge: "Age", lblHeight: "Height (cm)",
         lblAct: "Weekly Exercise / Lifting", act1: "Light (1-3 days/wk ×1.375)", act2: "Moderate (3-5 days/wk ×1.55)", act3: "Heavy (6-7 days/wk ×1.725)",
         lblStartW: "Start Weight (kg)", lblCurrW: "Current Weight (kg)", lblTargetW: "Target Weight (kg)", lblTargetDate: "Target Date",
-        resBmrLbl: "BMR", resTdeeLbl: "Daily TDEE", resDefLbl: "Daily Deficit", resEatLbl: "Daily Calorie Limit",
+        resDaysLbl: "Days Remaining", resRemWLbl: "Weight To Go", resBmrLbl: "BMR", resTdeeLbl: "Daily TDEE",
+        resDefLbl: "Daily Target Deficit", resEatLbl: "Daily Calorie Limit",
+        formulaBtn: "📖 Tap to view: Scientific Formulas & Examples ▼",
+        formulaHtml: `<h4>1. BMR & TDEE</h4>• Male BMR: <code>(10×kg)+(6.25×cm)-(5×age)+5</code><br>• Female BMR: <code>(10×kg)+(6.25×cm)-(5×age)-161</code><br>• <b>TDEE</b> = <code>BMR × Activity Multiplier (1.375~1.725)</code><h4>2. Target Date & Daily Deficit</h4>• 1kg fat = <b>7,700 kcal</b>.<br>• <b>Daily Deficit</b> = <code>(Remaining kg × 7,700) ÷ Days Remaining</code><br>• <b>Daily Calorie Limit</b> = <code>TDEE - Daily Deficit</code><h4>3. Shadow Boxing Burn (METs)</h4>• Formula: <code>METs × Weight(kg) × Hours</code>`,
         syncLbl: "🔄 Cross-Device Sync (Export / Import):", btnExp: "📤 Copy Sync Code", btnImp: "📥 Paste & Restore",
         expOk: "✅ Sync code copied! Send it to your new phone via WhatsApp and tap Restore.",
         impPrompt: "Paste your sync code from your old device:", impOk: "✅ Data restored successfully!", impErr: "❌ Invalid sync code!",
+        btnDelUser: "🗑️ Delete This User & All Records",
+        delUserConfirm1: (u) => `⚠️ WARNING: Delete user "${u}" and all their weight, calorie logs, and videos?`,
+        delUserConfirm2: "🚨 FINAL CONFIRMATION: This action is permanent and cannot be undone. Proceed?",
+        delUserDone: "✅ User account and all associated data have been permanently deleted.",
         navTrain: "AI Train", navVideos: "Videos", navHistory: "Logs", navProfile: "Goals", navGuide: "Index",
         guideTitle: "📖 10-Move Visual Dictionary", guideSub: "Blue = Left/Lead; Orange = Right/Rear. Tap Voice Demo:", speakDemoBtn: "🔊 Voice Demo",
         svgGuard: "GUARD (Hands Up)", svgJab: "1 JAB (Blue Lead Straight)", svgCross: "2 CROSS (Orange Rear Power)",
@@ -357,7 +383,7 @@ const i18n = {
         svgStep: "STEP (Keep Stance Distance)", svgPivot: "PIVOT (Blue Axis, Orange 45°)"
     }
 };
-// --- 8-DIGIT PIN AUTH & CROSS-DEVICE SYNC CODE ---
+// --- 8-DIGIT PIN AUTH, CROSS-DEVICE SYNC & DOUBLE-CONFIRM DELETE ---
 function renderLoginUsers() {
     const accounts = JSON.parse(localStorage.getItem('sf_accounts')) || {};
     const names = Object.keys(accounts);
@@ -381,7 +407,6 @@ function handleLogin() {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('hdrTitle').innerText = `🥊 ${name}`;
     applyLanguage();
-    // 新用戶第一次建立後，自動跳轉到「目標計算」頁面填寫資料
     if (isNewUser) {
         const profBtn = document.querySelectorAll('nav button')[3];
         switchTab('profile', profBtn);
@@ -400,11 +425,32 @@ function logoutUser() {
 
 function uKey(base) { return `${base}_${activeUserPin || 'guest'}`; }
 
+function deleteCurrentUserAccount() {
+    if (!activeUserPin) return;
+    const uName = activeUserPin.split('_')[0];
+    const t = i18n[currentLang];
+    if (!confirm(t.delUserConfirm1(uName))) return;
+    if (!confirm(t.delUserConfirm2)) return;
+
+    const accounts = JSON.parse(localStorage.getItem('sf_accounts')) || {};
+    delete accounts[uName];
+    localStorage.setItem('sf_accounts', JSON.stringify(accounts));
+    localStorage.removeItem(uKey('sf_user'));
+    localStorage.removeItem(uKey('sf_logs'));
+
+    if (vidDB) {
+        const tx = vidDB.transaction('clips', 'readwrite');
+        const store = tx.objectStore('clips');
+        store.getAll().onsuccess = (e) => {
+            e.target.result.forEach(item => { if (item.owner === activeUserPin) store.delete(item.id); });
+        };
+    }
+    alert(t.delUserDone);
+    logoutUser();
+}
+
 function exportSyncCode() {
-    const payload = {
-        user: JSON.parse(localStorage.getItem(uKey('sf_user'))) || {},
-        logs: JSON.parse(localStorage.getItem(uKey('sf_logs'))) || []
-    };
+    const payload = { user: JSON.parse(localStorage.getItem(uKey('sf_user'))) || {}, logs: JSON.parse(localStorage.getItem(uKey('sf_logs'))) || [] };
     const code = btoa(encodeURIComponent(JSON.stringify(payload)));
     navigator.clipboard.writeText(code).then(() => alert(i18n[currentLang].expOk)).catch(() => prompt("Copy:", code));
 }
@@ -459,6 +505,7 @@ function getMirrorBoxerSVG(pose) {
             <path d="M118 95 L118 42" stroke="#ff4500" stroke-width="5" fill="none"/>
             <circle cx="118" cy="54" r="21" fill="#ff4500" stroke="#fff" stroke-width="3"/><text x="118" y="59" font-size="13" font-weight="900" fill="#fff" text-anchor="middle">${isZh?'6 右上':'6 UPPER'}</text>
             <text x="95" y="171" font-size="10.5" fill="#ff8a65" font-weight="bold" text-anchor="middle">${t.svgUpperR}</text></svg>`,
+
         slip: `<svg viewBox="0 0 190 175" width="100%" height="100%">
             <ellipse cx="95" cy="158" rx="42" ry="5" fill="#111"/>
             <path d="M78 102 L72 154 M112 102 L118 154" stroke="#666" stroke-width="10" stroke-linecap="round"/>
@@ -643,7 +690,7 @@ async function toggleAICamera() {
 
 // --- INDEXEDDB VIDEO LIBRARY + REPLAY AI OVERLAY ---
 let vidDB = null, mediaRecorder = null, recordedChunks = [], currentClipMeta = null;
-const dbReq = indexedDB.open('ShadowFitVideosDB_v8', 1);
+const dbReq = indexedDB.open('ShadowFitVideosDB_v9', 1);
 dbReq.onupgradeneeded = (e) => { if (!e.target.result.objectStoreNames.contains('clips')) e.target.result.createObjectStore('clips', { keyPath: 'id', autoIncrement: true }); };
 dbReq.onsuccess = (e) => { vidDB = e.target.result; renderVideoLibrary(); };
 
@@ -713,17 +760,14 @@ async function playSavedClip(id) {
     };
 }
 
-function closeReplayPlayer() {
-    cancelAnimationFrame(replayLoopId); aiMode = 'live';
-    const vid = document.getElementById('replayVideo'); vid.pause();
-    document.getElementById('replayPlayerBox').style.display = 'none';
-}
+function closeReplayPlayer() { cancelAnimationFrame(replayLoopId); aiMode = 'live'; const vid = document.getElementById('replayVideo'); vid.pause(); document.getElementById('replayPlayerBox').style.display = 'none'; }
 function downloadSavedClip(id) { vidDB.transaction('clips', 'readonly').objectStore('clips').get(id).onsuccess = (e) => { const c = e.target.result; if (!c) return; const a = document.createElement('a'); a.href = URL.createObjectURL(c.blob); a.download = `${c.date}_R${c.round}_${c.combo.replace(/\s+/g, '')}.webm`; a.click(); }; }
 function deleteSavedClip(id) { if (!confirm(i18n[currentLang].confirmDelSingle)) return; const tx = vidDB.transaction('clips', 'readwrite'); tx.objectStore('clips').delete(id); tx.oncomplete = () => renderVideoLibrary(); }
-// --- STEP ANIMATION, COMBOS WITH MOVE TYPE & DEFAULT GITHUB MP3 ---
-let animTimer = null, nextComboObj = null;
+// --- STEP ANIMATION (即時語言切換重繪) & CANTONESE COMBOS ---
+let animTimer = null, nextComboObj = null, activeSteps = [{pose:'guard',side:'D',label:'GUARD'}];
 
 function playStepSequence(steps) {
+    activeSteps = steps;
     clearInterval(animTimer);
     const stage = document.getElementById('animStage'), pillsEl = document.getElementById('stepPills');
     let idx = 0;
@@ -744,12 +788,12 @@ function playStepSequence(steps) {
 
 const combos = {
     zh: [
-        { type: 'punch', speak: "做一組，一、二、褪後一步", text: "【做 1 組】1 - 2 ＋ 褪後滑步", sub: "藍左刺 → 橙右直 → 滑步後退護臉", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'cross',side:'R',label:'右直(2)'},{pose:'step',side:'D',label:'後滑步'}] },
-        { type: 'evade', speak: "做一組，一、一、二、向左閃", text: "【做 1 組】1 - 1 - 2 ＋ 搖閃", sub: "雙刺拳干擾 → 右重直 → 側傾閃避", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'jab',side:'L',label:'再刺(1)'},{pose:'cross',side:'R',label:'右直(2)'},{pose:'slip',side:'D',label:'搖閃'}] },
-        { type: 'evade', speak: "做一組，一、二、三、踎低閃避", text: "【做 1 組】1 - 2 - 3 ＋ 下潛搖避", sub: "左刺 → 右直 → 藍左平勾 → 屈膝U型閃", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'cross',side:'R',label:'右直(2)'},{pose:'hookL',side:'L',label:'左勾(3)'},{pose:'roll',side:'D',label:'U型下潛'}] },
-        { type: 'evade', speak: "做一組，踎低、三、四、轉身切角", text: "【做 1 組】下潛 ＋ 3 - 4 ＋ 轉體", sub: "U型閃過 → 藍左勾 → 橙右勾 → 轉體45度", steps: [{pose:'roll',side:'D',label:'U型下潛'},{pose:'hookL',side:'L',label:'左勾(3)'},{pose:'hookR',side:'R',label:'右勾(4)'},{pose:'pivot',side:'D',label:'轉體45°'}] },
-        { type: 'punch', speak: "做一組，一、二、五、二", text: "【做 1 組】1 - 2 - 5 - 2", sub: "左刺 → 右直 → 藍左上勾 → 橙右重直", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'cross',side:'R',label:'右直(2)'},{pose:'upperL',side:'L',label:'左上勾(5)'},{pose:'cross',side:'R',label:'右直(2)'}] },
-        { type: 'punch', speak: "做一組，一、六、三、二", text: "【做 1 組】1 - 6 - 3 - 2", sub: "左刺 → 橙右上勾 → 藍左平勾 → 橙右直", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'upperR',side:'R',label:'右上勾(6)'},{pose:'hookL',side:'L',label:'左勾(3)'},{pose:'cross',side:'R',label:'右直(2)'}] }
+        { type: 'punch', speak: "做一組，一 號，二 號，褪後一步", text: "【做 1 組】1 - 2 ＋ 褪後滑步", sub: "藍左刺 → 橙右直 → 滑步後退護臉", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'cross',side:'R',label:'右直(2)'},{pose:'step',side:'D',label:'後滑步'}] },
+        { type: 'evade', speak: "做一組，一 號，一 號，二 號，向左閃", text: "【做 1 組】1 - 1 - 2 ＋ 搖閃", sub: "雙刺拳干擾 → 右重直 → 側傾閃避", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'jab',side:'L',label:'再刺(1)'},{pose:'cross',side:'R',label:'右直(2)'},{pose:'slip',side:'D',label:'搖閃'}] },
+        { type: 'evade', speak: "做一組，一 號，二 號，三 號，踎低閃避", text: "【做 1 組】1 - 2 - 3 ＋ 下潛搖避", sub: "左刺 → 右直 → 藍左平勾 → 屈膝U型閃", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'cross',side:'R',label:'右直(2)'},{pose:'hookL',side:'L',label:'左勾(3)'},{pose:'roll',side:'D',label:'U型下潛'}] },
+        { type: 'evade', speak: "做一組，踎低，三 號，四 號，轉身切角", text: "【做 1 組】下潛 ＋ 3 - 4 ＋ 轉體", sub: "U型閃過 → 藍左勾 → 橙右勾 → 轉體45度", steps: [{pose:'roll',side:'D',label:'U型下潛'},{pose:'hookL',side:'L',label:'左勾(3)'},{pose:'hookR',side:'R',label:'右勾(4)'},{pose:'pivot',side:'D',label:'轉體45°'}] },
+        { type: 'punch', speak: "做一組，一 號，二 號，五 號上勾，二 號", text: "【做 1 組】1 - 2 - 5 - 2", sub: "左刺 → 右直 → 藍左上勾 → 橙右重直", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'cross',side:'R',label:'右直(2)'},{pose:'upperL',side:'L',label:'左上勾(5)'},{pose:'cross',side:'R',label:'右直(2)'}] },
+        { type: 'punch', speak: "做一組，一 號，六 號上勾，三 號，二 號", text: "【做 1 組】1 - 6 - 3 - 2", sub: "左刺 → 橙右上勾 → 藍左平勾 → 橙右直", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'upperR',side:'R',label:'右上勾(6)'},{pose:'hookL',side:'L',label:'左勾(3)'},{pose:'cross',side:'R',label:'右直(2)'}] }
     ],
     en: [
         { type: 'punch', speak: "One set, One, Two, Step Back", text: "[1 Set] 1 - 2 + Step Back", sub: "Blue Jab → Orange Cross → Step Back", steps: [{pose:'jab',side:'L',label:'Jab(1)'},{pose:'cross',side:'R',label:'Cross(2)'},{pose:'step',side:'D',label:'Step'}] },
@@ -761,7 +805,7 @@ const combos = {
     ]
 };
 
-// --- CANTONESE VOICE, DEFAULT GITHUB MP3 & CALORIE LOGS ---
+// --- CANTONESE VOICE, MP3 DOWNLOAD PROGRESS & CALORIE LOGS ---
 let cachedVoices = [];
 function loadVoices() { if ('speechSynthesis' in window) cachedVoices = window.speechSynthesis.getVoices(); }
 if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
@@ -785,9 +829,34 @@ function speakCommand(text) {
 let playlist = [], currentTrackIdx = 0;
 const bgAudio = document.getElementById('bgAudio'); bgAudio.volume = 0.85;
 
-function loadDefaultGithubMusic() {
-    playlist = [{ name: 'WORKOUT MUSIC 2026.mp3', url: 'WORKOUT%20MUSIC%202026.mp3' }];
-    playTrack(0);
+async function loadDefaultGithubMusic() {
+    const wrap = document.getElementById('musicLoadWrap'), bar = document.getElementById('musicLoadBar'), pctTxt = document.getElementById('musicLoadPct');
+    const titleEl = document.getElementById('musicTitle');
+    wrap.style.display = 'block'; bar.style.width = '5%'; pctTxt.innerText = '5%';
+    titleEl.innerText = currentLang === 'zh' ? '⏳ 正在下載預設音樂 (WORKOUT MUSIC 2026.mp3)...' : '⏳ Downloading default MP3...';
+    try {
+        const res = await fetch('WORKOUT%20MUSIC%202026.mp3');
+        if (!res.ok) throw new Error('404');
+        const total = parseInt(res.headers.get('content-length') || '0', 10);
+        const reader = res.body.getReader();
+        let loaded = 0, chunks = [];
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value); loaded += value.length;
+            if (total > 0) {
+                const pct = Math.min(100, Math.round((loaded / total) * 100));
+                bar.style.width = pct + '%'; pctTxt.innerText = `${pct}% (${(loaded/1048576).toFixed(1)}MB)`;
+            }
+        }
+        const blob = new Blob(chunks, { type: 'audio/mpeg' });
+        playlist = [{ name: 'WORKOUT MUSIC 2026.mp3', url: URL.createObjectURL(blob) }];
+        wrap.style.display = 'none';
+        playTrack(0);
+    } catch (e) {
+        wrap.style.display = 'none';
+        titleEl.innerText = currentLang === 'zh' ? '❌ 找不到 WORKOUT MUSIC 2026.mp3，請確認已上傳至 GitHub' : '❌ Default MP3 not found on GitHub';
+    }
 }
 
 function loadMusicFiles(e) { const f = Array.from(e.target.files); if (!f.length) return; playlist = f.map(x => ({ name: x.name, url: URL.createObjectURL(x) })); playTrack(0); }
@@ -814,7 +883,7 @@ function renderHistory() {
     if (!logs.length) { listEl.innerHTML = `<div style="text-align:center; color:#888; font-size:0.85rem; padding:15px;">${i18n[currentLang].noHist}</div>`; return; }
     listEl.innerHTML = logs.map((item, idx) => `<div style="background:#252525;padding:10px;border-radius:8px;margin-bottom:8px;border-left:3px solid var(--success);display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;"><div><div style="font-weight:bold;color:#fff;">📅 ${item.date}</div><div style="color:#aaa;font-size:0.8rem;">⏱️ ${item.mins} mins ｜ ⚖️ ${item.weight} kg ｜ <span style="color:#ff8a65;font-weight:bold;">🔥 ${item.kcal} kcal</span></div></div><button class="btn-del-item" onclick="deleteSingleLog(${idx})">${i18n[currentLang].delBtn}</button></div>`).join('');
 }
-// --- LIVE AUTO-SAVE & TDEE CALCULATION ENGINE ---
+// --- LIVE AUTO-SAVE & 6-BOX TDEE CALCULATION ENGINE ---
 function setPace(pace) {
     currentPace = pace;
     localStorage.setItem('sf_pace', pace);
@@ -865,6 +934,8 @@ function runCalculations(user) {
     const eatLimit = Math.max(1200, user.targetW > user.startW ? tdee + dailyDeficit : tdee - dailyDeficit);
     const recMins = Math.max(15, Math.round(((dailyDeficit * 0.45) / (7.8 * user.currW)) * 60));
 
+    document.getElementById('res-days').innerText = daysLeft;
+    document.getElementById('res-remw').innerText = remW;
     document.getElementById('res-bmr').innerText = Math.round(bmr);
     document.getElementById('res-tdee').innerText = tdee;
     document.getElementById('res-deficit').innerText = dailyDeficit;
@@ -896,6 +967,7 @@ function playBell() {
 function updateButtonStates(state) {
     const bStart = document.getElementById('btnStart'), bPause = document.getElementById('btnPause'), card = document.getElementById('timerCard'), st = document.getElementById('timerStatus');
     const t = i18n[currentLang];
+    bPause.innerText = t.btnPause;
     card.classList.remove('fighting-glow', 'paused-glow');
     if (state === 'running') {
         bStart.disabled = true; bStart.innerText = t.btnStart; bPause.disabled = false; bPause.className = 'btn btn-warn';
@@ -987,12 +1059,12 @@ function applyLanguage() {
     const map = {
         't-login-desc': t.loginDesc, 't-lbl-uname': t.lblUname, 't-lbl-pin': t.lblPin, 't-btn-login': t.btnLogin, 'btnLogout': t.btnLogout,
         't-timer-title': t.timerTitle, 't-lbl-rounds': t.lblRounds, 't-lbl-intensity': t.lblIntensity,
-        'btnReset': t.btnReset, 'btnSaveLog': t.btnSaveLog, 'btnDefMusic': t.btnDefMusic, 'btnPickMusic': t.btnPickMusic, 'btnPlayMusic': t.btnPlayMusic, 'btnNextMusic': t.btnNextMusic,
+        'btnPause': t.btnPause, 'btnReset': t.btnReset, 'btnSaveLog': t.btnSaveLog, 'btnDefMusic': t.btnDefMusic, 'btnPickMusic': t.btnPickMusic, 'btnPlayMusic': t.btnPlayMusic, 'btnNextMusic': t.btnNextMusic,
         't-vid-title': t.vidTitle, 't-vid-sub': t.vidSub, 't-hist-title': t.histTitle, 't-tot-sess-lbl': t.totSessLbl, 't-tot-kcal-lbl': t.totKcalLbl,
         't-prof-title': t.profTitle, 't-auto-save-hint': t.autoSaveHint, 't-lbl-gender': t.lblGender, 't-lbl-age': t.lblAge, 't-lbl-height': t.lblHeight,
         't-lbl-act': t.lblAct, 't-lbl-start-w': t.lblStartW, 't-lbl-curr-w': t.lblCurrW, 't-lbl-target-w': t.lblTargetW, 't-lbl-target-date': t.lblTargetDate,
-        't-res-bmr-lbl': t.resBmrLbl, 't-res-tdee-lbl': t.resTdeeLbl, 't-res-def-lbl': t.resDefLbl, 't-res-eat-lbl': t.resEatLbl,
-        't-sync-lbl': t.syncLbl, 'btnExportSync': t.btnExp, 'btnImportSync': t.btnImp,
+        't-res-days-lbl': t.resDaysLbl, 't-res-remw-lbl': t.resRemWLbl, 't-res-bmr-lbl': t.resBmrLbl, 't-res-tdee-lbl': t.resTdeeLbl, 't-res-def-lbl': t.resDefLbl, 't-res-eat-lbl': t.resEatLbl,
+        't-formula-btn': t.formulaBtn, 't-sync-lbl': t.syncLbl, 'btnExportSync': t.btnExp, 'btnImportSync': t.btnImp, 'btnDeleteUser': t.btnDelUser,
         't-guide-title': t.guideTitle, 't-guide-sub': t.guideSub,
         'nav-train': t.navTrain, 'nav-videos': t.navVideos, 'nav-history': t.navHistory, 'nav-profile': t.navProfile, 'nav-guide': t.navGuide
     };
@@ -1004,17 +1076,20 @@ function applyLanguage() {
     if (!isRunning && !isPaused) { document.getElementById('timerStatus').innerText = t.ready; document.getElementById('coachText').innerText = t.coachInit; document.getElementById('coachSub').innerText = t.coachSub; document.getElementById('nextPreviewBox').innerText = t.nextWait; updateButtonStates('idle'); }
     else if (isPaused) { updateButtonStates('paused'); } else { updateButtonStates('running'); }
     if (!playlist.length) document.getElementById('musicTitle').innerText = t.musicInit;
+    document.getElementById('formulaContent').innerHTML = t.formulaHtml;
+    playStepSequence(activeSteps);
     renderLoginUsers(); setPace(currentPace); loadUserData(); updateTimerUI(); renderHistory(); renderDictionary(); renderVideoLibrary();
 }
 
 function toggleLang() { currentLang = (currentLang === 'zh') ? 'en' : 'zh'; localStorage.setItem('sf_lang', currentLang); applyLanguage(); }
+function toggleFormula() { const b = document.getElementById('formulaBox'); b.style.display = (b.style.display === 'block') ? 'none' : 'block'; }
 function switchTab(tab, btn) { document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active')); document.querySelectorAll('nav button').forEach(e => e.classList.remove('active')); document.getElementById('tab-' + tab).classList.add('active'); btn.classList.add('active'); }
 
 if (activeUserPin) {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('hdrTitle').innerText = `🥊 ${activeUserPin.split('_')[0]}`;
 }
-playStepSequence([{pose:'guard',side:'D',label:'GUARD'}]);
+playStepSequence(activeSteps);
 applyLanguage();
 </script>
 </body>
