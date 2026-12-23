@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#121212">
+    <title>ShadowFit 2027 AI Pro v6</title>
+    <!-- 引入 Google MediaPipe Pose 免費 AI 骨架辨識庫 -->
+    <script src="https://jsdelivr.net" crossorigin="anonymous"></script>
+    <style>
+        :root { --bg: #121212; --card: #1e1e1e; --primary: #ff4500; --blue: #29b6f6; --text: #ffffff; --text-muted: #a0a0a0; --border: #333333; --success: #00c853; --warn: #ffb300; }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; }
+        body { background-color: var(--bg); color: var(--text); padding-bottom: 80px; }
+        header { background: var(--card); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+        header h1 { font-size: 1.1rem; color: var(--primary); font-weight: 800; }
+        .lang-btn { background: #333; color: #fff; border: 1px solid #555; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; cursor: pointer; font-weight: bold; }
+        .container { padding: 12px; max-width: 600px; margin: 0 auto; }
+        .card { background: var(--card); border-radius: 12px; padding: 15px; margin-bottom: 12px; border: 1px solid var(--border); transition: 0.3s; }
+        .card.fighting-glow { border-color: var(--primary); box-shadow: 0 0 15px rgba(255, 69, 0, 0.25); }
+        .card.paused-glow { border-color: var(--warn); box-shadow: 0 0 15px rgba(255, 179, 0, 0.2); }
+        .card h2 { font-size: 1rem; margin-bottom: 10px; color: #fff; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .form-group { margin-bottom: 10px; }
+        label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
+        input, select { width: 100%; padding: 9px; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; color: #fff; font-size: 0.92rem; }
+        .row { display: flex; gap: 8px; }
+        .row > div { flex: 1; }
+        .btn { width: 100%; padding: 11px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 0.92rem; font-weight: bold; cursor: pointer; margin-top: 6px; transition: 0.2s; }
+        .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .btn-sm { padding: 7px 10px; font-size: 0.82rem; margin-top: 0; }
+        .btn-secondary { background: #333; }
+        .btn-success { background: var(--success); }
+        .btn-warn { background: var(--warn); color: #000; }
+        .btn-del-item { background: #3a1c1c; color: #ff8a80; border: 1px solid #b71c1c; padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
+        .pace-toggle { display: flex; background: #2a2a2a; border-radius: 8px; padding: 3px; margin-bottom: 10px; border: 1px solid #444; }
+        .pace-btn { flex: 1; padding: 7px; border: none; background: none; color: #aaa; font-size: 0.8rem; font-weight: bold; border-radius: 6px; cursor: pointer; }
+        .pace-btn.active { background: var(--primary); color: #fff; }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        .stat-box { background: #262626; padding: 10px; border-radius: 8px; text-align: center; border: 1px solid #333; }
+        .stat-val { font-size: 1.25rem; font-weight: 800; color: var(--primary); margin: 3px 0; }
+        .stat-label { font-size: 0.75rem; color: var(--text-muted); }
+        .progress-wrap { background: #333; border-radius: 10px; height: 10px; overflow: hidden; margin: 6px 0; }
+        .progress-bar { background: linear-gradient(90deg, #ff4500, #ff8c00); height: 100%; width: 0%; transition: width 0.3s; }
+        .combo-bar-wrap { background: #333; height: 6px; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+        .combo-bar { background: #00c853; height: 100%; width: 100%; transition: width 1s linear; }
+        .timer-display { font-size: 3.2rem; font-weight: 900; text-align: center; margin: 2px 0; color: #fff; }
+        .timer-status { text-align: center; font-size: 0.9rem; font-weight: bold; color: var(--primary); padding: 4px 12px; border-radius: 20px; background: #262626; display: inline-block; }
+        .coach-box { background: #181818; border: 2px solid var(--primary); border-radius: 12px; padding: 12px; margin: 10px 0; text-align: center; }
+        .visual-split { display: flex; gap: 8px; justify-content: center; align-items: center; margin-bottom: 8px; }
+        .anim-stage { width: 155px; height: 155px; background: #222; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 1px solid #383838; flex-shrink: 0; }
+        .ai-cam-wrap { width: 155px; height: 155px; background: #000; border-radius: 10px; position: relative; overflow: hidden; border: 1px solid #444; display: none; }
+        .ai-cam-wrap video, .ai-cam-wrap canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        .ai-badge { position: absolute; bottom: 4px; left: 4px; right: 4px; background: rgba(0,0,0,0.75); font-size: 0.7rem; padding: 2px 4px; border-radius: 4px; color: #00e676; font-weight: bold; z-index: 5; }
+        .next-preview { background: #262626; padding: 6px 10px; border-radius: 6px; font-size: 0.8rem; color: #ffb74d; margin-top: 8px; border-left: 3px solid #ffb74d; text-align: left; }
+        .step-pills { display: flex; justify-content: center; gap: 5px; margin-bottom: 6px; flex-wrap: wrap; }
+        .step-pill { background: #2a2a2a; color: #888; padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; }
+        .step-pill.active-l { background: var(--blue); color: #000; }
+        .step-pill.active-r { background: var(--primary); color: #fff; }
+        .step-pill.active-d { background: var(--success); color: #000; }
+        .date-group { background: #252525; border-radius: 10px; padding: 10px; margin-bottom: 10px; border: 1px solid #3a3a3a; }
+        .date-header { font-weight: bold; color: #ffb74d; font-size: 0.92rem; margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .vid-item { background: #1a1a1a; padding: 8px; border-radius: 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; }
+        .dict-card { background: #242424; border-radius: 10px; padding: 10px; margin-bottom: 10px; border: 1px solid #3a3a3a; display: flex; gap: 10px; align-items: center; }
+        .dict-svg { width: 115px; height: 110px; background: #1a1a1a; border-radius: 8px; flex-shrink: 0; }
+        nav { position: fixed; bottom: 0; width: 100%; background: var(--card); display: flex; border-top: 1px solid var(--border); z-index: 100; }
+        nav button { flex: 1; background: none; border: none; color: var(--text-muted); padding: 8px 2px; font-size: 0.7rem; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+        nav button.active { color: var(--primary); font-weight: bold; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>🥊 ShadowFit 2027 AI Pro</h1>
+    <button class="lang-btn" onclick="toggleLang()" id="langBtn">廣東話 / EN</button>
+</header>
+
+<div class="container">
+    <!-- TAB 1: 訓練、AI 骨架錄影與音樂 -->
+    <div id="tab-train" class="tab-content active">
+        <div class="card">
+            <h2 id="t-goal-title">🎯 2027年6月23日 減重 16kg 目標</h2>
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:#aaa;">
+                <span id="t-days-left">距離目標：-- 天</span>
+                <span id="t-weight-prog">已減：0.0 / 16.0 kg</span>
+            </div>
+            <div class="progress-wrap"><div class="progress-bar" id="goalBar"></div></div>
+            <div style="font-size:0.8rem; color:#ff8a65;" id="t-daily-burn-advice"></div>
+        </div>
+
+        <div class="card" id="timerCard">
+            <h2 id="t-timer-title">⏱️ AI 粵語慢動作跟練計時器</h2>
+            <div class="pace-toggle">
+                <button class="pace-btn active" id="paceBeginner" onclick="setPace('beginner')">🐢 初學者慢速 (12秒做1組)</button>
+                <button class="pace-btn" id="pacePro" onclick="setPace('pro')">🔥 進階標準 (7秒做1組)</button>
+            </div>
+            <div class="row" style="margin-bottom:8px;">
+                <button class="btn btn-secondary btn-sm" id="btnToggleCam" onclick="toggleAICamera()">📹 開啟 AI 鏡頭＋自動分段錄影</button>
+            </div>
+            <div class="row">
+                <div class="form-group"><label id="t-lbl-rounds">總回合數</label><select id="cfg-rounds"><option value="6">6 回合</option><option value="8" selected>8 回合</option><option value="10">10 回合</option></select></div>
+                <div class="form-group"><label id="t-lbl-intensity">訓練強度</label><select id="cfg-mets"><option value="5.5">中低 (5.5 METs)</option><option value="7.8" selected>高強 (7.8 METs)</option><option value="8.5">極限 (8.5 METs)</option></select></div>
+            </div>
+            <div style="text-align:center;"><span class="timer-status" id="timerStatus">READY</span></div>
+            <div class="timer-display" id="timerDisplay">03:00</div>
+            <div style="text-align:center; font-size:0.82rem; color:#aaa; margin-bottom:6px;" id="roundIndicator"></div>
+
+            <!-- 雙視窗：左邊標準動作動畫 ＋ 右邊即時 AI 骨架鏡頭 -->
+            <div class="coach-box">
+                <div class="visual-split">
+                    <div class="anim-stage" id="animStage"></div>
+                    <div class="ai-cam-wrap" id="aiCamWrap">
+                        <video id="camVideo" autoplay playsinline muted></video>
+                        <canvas id="aiCanvas" width="155" height="155"></canvas>
+                        <div class="ai-badge" id="aiStatusBadge">AI 準備中...</div>
+                    </div>
+                </div>
+                <div class="step-pills" id="stepPills"></div>
+                <div style="font-size:1.25rem; font-weight:800; color:#fff;" id="coachText"></div>
+                <div style="font-size:0.8rem; color:#aaa; margin-top:2px;" id="coachSub"></div>
+                <div class="combo-bar-wrap"><div class="combo-bar" id="comboTimeBar"></div></div>
+                <div class="next-preview" id="nextPreviewBox">⏭ 下一招預告：等待開始...</div>
+            </div>
+
+            <div class="row">
+                <button class="btn btn-success" id="btnStart" onclick="startTimer()">▶ 開始</button>
+                <button class="btn btn-secondary" id="btnPause" onclick="pauseTimer()" disabled>⏸ 暫停</button>
+                <button class="btn btn-secondary" id="btnReset" onclick="resetTimer()">↺ 重設</button>
+            </div>
+            <button class="btn btn-secondary btn-sm" style="margin-top:8px;" id="btnSaveLog" onclick="saveWorkoutLog(false)">✅ 立即儲存本次熱量打卡</button>
+
+            <div class="music-box" style="background:#252525; padding:10px; border-radius:8px; margin-top:10px; border:1px solid #3a3a3a;">
+                <div class="music-title" id="musicTitle">🎵 尚未選擇手機本地音樂</div>
+                <input type="file" id="musicInput" accept="audio/*" multiple style="display:none;" onchange="loadMusicFiles(event)">
+                <audio id="bgAudio" onended="nextTrack()"></audio>
+                <div class="row">
+                    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('musicInput').click()" id="btnPickMusic">📂 選歌</button>
+                    <button class="btn btn-secondary btn-sm" onclick="togglePlayMusic()" id="btnPlayMusic">⏯ 播放/暫停</button>
+                    <button class="btn btn-secondary btn-sm" onclick="nextTrack()" id="btnNextMusic">⏭ 下一首</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: 按日期分類的 AI 影片重播庫 -->
+    <div id="tab-videos" class="tab-content">
+        <div class="card">
+            <h2 id="t-vid-title">🎬 AI 錄影重播庫 (按日期分類)</h2>
+            <div style="font-size:0.8rem; color:#aaa; margin-bottom:8px;" id="t-vid-sub">點擊任何一段錄影可進行 0.5x 慢動作重播與下載保存：</div>
+            <div id="replayPlayerBox" style="display:none; background:#111; padding:10px; border-radius:10px; margin-bottom:12px; border:1px solid var(--primary);">
+                <div style="font-size:0.85rem; font-weight:bold; color:#ffb74d; margin-bottom:6px;" id="replayTitle">正在重播...</div>
+                <video id="replayVideo" controls playsinline style="width:100%; border-radius:8px; transform:scaleX(-1);"></video>
+                <div class="row" style="margin-top:6px;">
+                    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('replayVideo').playbackRate=0.5">🐢 0.5x 慢動作</button>
+                    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('replayVideo').playbackRate=1.0">▶ 1.0x 正常速</button>
+                    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('replayPlayerBox').style.display='none'">✖ 關閉</button>
+                </div>
+            </div>
+            <div id="videoDateList"></div>
+        </div>
+    </div>
+
+    <!-- TAB 3: 熱量打卡紀錄 -->
+    <div id="tab-history" class="tab-content">
+        <div class="card">
+            <h2 id="t-hist-title">📅 熱量打卡紀錄</h2>
+            <div class="stats-grid" style="margin-bottom:10px;">
+                <div class="stat-box"><div class="stat-label" id="t-tot-sess-lbl">累計訓練</div><div class="stat-val" id="res-tot-sess">0</div><div class="stat-label">次</div></div>
+                <div class="stat-box"><div class="stat-label" id="t-tot-kcal-lbl">累計燃燒</div><div class="stat-val" id="res-tot-kcal">0</div><div class="stat-label">kcal</div></div>
+            </div>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <!-- TAB 4: 科學計算 -->
+    <div id="tab-profile" class="tab-content">
+        <div class="card">
+            <h2 id="t-prof-title">📊 個人數據與科學運算</h2>
+            <div class="row">
+                <div class="form-group"><label id="t-lbl-gender">性別</label><select id="in-gender"><option value="male">男</option><option value="female">女</option></select></div>
+                <div class="form-group"><label id="t-lbl-age">年齡</label><input type="number" id="in-age" value="30"></div>
+            </div>
+            <div class="row">
+                <div class="form-group"><label id="t-lbl-height">身高 (cm)</label><input type="number" id="in-height" value="175"></div>
+                <div class="form-group"><label id="t-lbl-start-w">初始體重 (kg)</label><input type="number" step="0.1" id="in-start-w" value="85"></div>
+            </div>
+            <div class="form-group"><label id="t-lbl-curr-w">目前體重 (kg)</label><input type="number" step="0.1" id="in-curr-w" value="85"></div>
+            <button class="btn" onclick="saveAndCalculate()" id="t-btn-save">💾 儲存資料並運算</button>
+            <div class="stats-grid">
+                <div class="stat-box"><div class="stat-label" id="t-res-bmr-lbl">BMR</div><div class="stat-val" id="res-bmr">--</div><div class="stat-label">kcal/日</div></div>
+                <div class="stat-box"><div class="stat-label" id="t-res-def-lbl">每日熱量赤字</div><div class="stat-val" id="res-deficit">--</div><div class="stat-label">kcal/日</div></div>
+                <div class="stat-box"><div class="stat-label" id="t-res-burn30-lbl">30分空拳消耗</div><div class="stat-val" id="res-burn30">--</div><div class="stat-label">kcal</div></div>
+                <div class="stat-box"><div class="stat-label" id="t-res-target-w-lbl">目標體重</div><div class="stat-val" id="res-target-w">--</div><div class="stat-label">kg</div></div>
+            </div>
+            <div class="formula-toggle" onclick="toggleFormula()" id="t-formula-btn" style="background:#262626;color:#ff8a65;padding:9px;border-radius:8px;font-size:0.85rem;cursor:pointer;text-align:center;margin-top:10px;border:1px dashed #555;">📖 查看科學公式與實例 ▼</div>
+            <div class="formula-box" id="formulaBox" style="display:none;background:#181818;padding:12px;border-radius:8px;margin-top:8px;font-size:0.82rem;line-height:1.55;color:#ccc;border-left:3px solid var(--primary);"><div id="formulaContent"></div></div>
+        </div>
+    </div>
+
+    <!-- TAB 5: 10大動作總典 -->
+    <div id="tab-guide" class="tab-content">
+        <div class="card">
+            <h2 id="t-guide-title">📖 影子拳擊全動作總典</h2>
+            <div style="font-size:0.8rem; color:#aaa; margin-bottom:10px;" id="t-guide-sub"></div>
+            <div id="dictList"></div>
+        </div>
+    </div>
+</div>
+
+<nav>
+    <button class="active" onclick="switchTab('train', this)"><span>⏱️</span><span id="nav-train">AI訓練</span></button>
+    <button onclick="switchTab('videos', this)"><span>🎬</span><span id="nav-videos">影片庫</span></button>
+    <button onclick="switchTab('history', this)"><span>📅</span><span id="nav-history">打卡</span></button>
+    <button onclick="switchTab('profile', this)"><span>🧮</span><span id="nav-profile">計算</span></button>
+    <button onclick="switchTab('guide', this)"><span>📖</span><span id="nav-guide">總典</span></button>
+</nav>
+<script>
+let currentLang = localStorage.getItem('sf_lang') || 'zh';
+let currentPace = localStorage.getItem('sf_pace') || 'beginner';
+
+const i18n = {
+    zh: {
+        goalTitle: "🎯 2027年6月23日 減重 16kg 目標", daysLeft: (d) => `距離目標：${d} 天`, weightProg: (lost) => `已減：${lost} / 16.0 kg`,
+        dailyAdvice: (kcal, mins) => `💡 科學建議：每日需製造 ${kcal} kcal 熱量赤字。建議飲食減 ${Math.round(kcal*0.55)} kcal，並做約 ${mins} 分鐘空拳（燒 ${Math.round(kcal*0.45)} kcal）。`,
+        timerTitle: "⏱️ AI 粵語慢動作跟練計時器", paceBeg: "🐢 初學者慢速 (12秒做1組)", pacePro: "🔥 進階標準 (7秒做1組)",
+        camOn: "📹 開啟 AI 鏡頭＋自動分段錄影", camOff: "⏹ 關閉 AI 鏡頭",
+        camAlertHttp: "⚠️ 安全限制：必須將檔案上傳成 https:// 網址（如 Tiiny Host）開啟，Android 瀏覽器才允許啟用前置鏡頭與 AI 骨架辨識！",
+        lblRounds: "總回合數", lblIntensity: "訓練強度", roundOpt6: "6 回合 (24分)", roundOpt8: "8 回合 (32分)", roundOpt10: "10 回合 (40分)",
+        metOpt1: "中低 (5.5 METs)", metOpt2: "高強 (7.8 METs)", metOpt3: "極限 (8.5 METs)",
+        ready: "⚪ 準備就緒 (READY)", fighting: "🔥 戰鬥進行中 (FIGHT)", resting: "😮‍💨 回合休息 (保持踏步)", paused: "⏸️ 已暫停 (PAUSED)", finished: "🎉 訓練完成！",
+        roundInd: (r, tot, kcal) => `回合 ${r} / ${tot} ｜ 預估已消耗：${kcal} kcal`,
+        coachInit: "每聽到一聲指令【做 1 組】即可", coachSub: "做完保持護架跳步，留意下方「下一招預告」",
+        nextWait: "⏭ 下一招預告：等待開始...", nextCall: (txt) => `⏭ 下一招預告：【做 1 組】${txt}`,
+        btnStart: "▶ 開始", btnResume: "▶ 繼續", btnPause: "⏸ 暫停", btnReset: "↺ 重設", btnSaveLog: "✅ 儲存熱量打卡",
+        musicInit: "🎵 尚未選擇手機本地音樂 (支援語音自動避讓)", btnPickMusic: "📂 選歌", btnPlayMusic: "⏯ 播放/暫停", btnNextMusic: "⏭ 下一首",
+        vidTitle: "🎬 AI 錄影重播庫 (按日期自動分類)", vidSub: "訓練時開啟 AI 鏡頭，每組動作會自動分段儲存於此：",
+        noVid: "暫無錄影紀錄。開啟 AI 鏡頭並開始訓練，每組動作完成後會自動按日期歸檔！",
+        histTitle: "📅 熱量打卡紀錄", totSessLbl: "累計訓練", totKcalLbl: "累計燃燒", delBtn: "🗑️ 刪除",
+        noHist: "暫無打卡紀錄！", confirmDelSingle: "確定要刪除此紀錄嗎？", savedLogAlert: "🎉 打卡已儲存！",
+        profTitle: "📊 個人數據與科學運算", lblGender: "性別", optMale: "男", optFemale: "女",
+        lblAge: "年齡", lblHeight: "身高 (cm)", lblStartW: "初始體重 (kg)", lblCurrW: "目前體重 (kg)",
+        btnSave: "💾 儲存資料並運算", savedAlert: "✅ 資料已儲存並重新運算！",
+        resBmrLbl: "基礎代謝 (BMR)", resDefLbl: "每日熱量赤字", resBurn30Lbl: "30分空拳消耗", resTargetWLbl: "目標體重 (-16kg)",
+        formulaBtn: "📖 查看科學公式與實例 ▼",
+        navTrain: "AI訓練", navVideos: "影片庫", navHistory: "打卡", navProfile: "計算", navGuide: "總典",
+        guideTitle: "📖 影子拳擊全動作總典 (10大招式)", guideSub: "藍＝左手/左腳；橙＝右手/右腳。點擊「🔊 聽示範」預習：", speakDemoBtn: "🔊 聽粵語示範",
+        formulaHtml: `<h4>1. BMR (Mifflin-St Jeor)</h4>• 男：<code>(10×體重)+(6.25×身高)-(5×年齡)+5</code><br>• 女：<code>(10×體重)+(6.25×身高)-(5×年齡)-161</code><h4>2. 減重 16kg 赤字</h4>1kg 脂肪 = <b>7,700 kcal</b>，16kg = <b>123,200 kcal</b> ÷ 剩餘天數。<h4>3. 空拳消耗 (METs)</h4><code>METs × 體重(kg) × 時間(小時)</code>`
+    },
+    en: {
+        goalTitle: "🎯 Goal: Lose 16kg by June 23, 2027", daysLeft: (d) => `Days Left: ${d} days`, weightProg: (lost) => `Lost: ${lost} / 16.0 kg`,
+        dailyAdvice: (kcal, mins) => `💡 Plan: ${kcal} kcal daily deficit. Cut ~${Math.round(kcal*0.55)} kcal via diet & burn ~${Math.round(kcal*0.45)} kcal with ${mins}m boxing.`,
+        timerTitle: "⏱️ AI Mirror Visual Coach Timer", paceBeg: "🐢 Beginner (12s / 1 Set)", pacePro: "🔥 Pro (7s / 1 Set)",
+        camOn: "📹 Enable AI Camera + Auto-Clip", camOff: "⏹ Stop AI Camera",
+        camAlertHttp: "⚠️ Security Notice: Open this app via an https:// URL (e.g. Tiiny Host) to enable the front camera and Google AI Pose tracking!",
+        lblRounds: "Rounds", lblIntensity: "Intensity", roundOpt6: "6 Rounds (24m)", roundOpt8: "8 Rounds (32m)", roundOpt10: "10 Rounds (40m)",
+        metOpt1: "Moderate (5.5 METs)", metOpt2: "Vigorous (7.8 METs)", metOpt3: "Max HIIT (8.5 METs)",
+        ready: "⚪ READY", fighting: "🔥 FIGHTING", resting: "😮‍💨 REST", paused: "⏸️ PAUSED", finished: "🎉 DONE!",
+        roundInd: (r, tot, kcal) => `Round ${r} / ${tot} ｜ Burned: ${kcal} kcal`,
+        coachInit: "Perform [1 Set] per voice callout", coachSub: "Bounce in guard & check Next Move Preview below",
+        nextWait: "⏭ Next Move Preview: Waiting...", nextCall: (txt) => `⏭ Next Move Preview: [1 Set] ${txt}`,
+        btnStart: "▶ Start", btnResume: "▶ Resume", btnPause: "⏸ Pause", btnReset: "↺ Reset", btnSaveLog: "✅ Log Calories",
+        musicInit: "🎵 No local music selected", btnPickMusic: "📂 Pick", btnPlayMusic: "⏯ Play/Pause", btnNextMusic: "⏭ Next",
+        vidTitle: "🎬 AI Video Replay Library (By Date)", vidSub: "Clips are auto-saved here by date when AI Camera is active:",
+        noVid: "No video clips yet. Turn on AI Camera during a workout to auto-record each set!",
+        histTitle: "📅 Calorie Log", totSessLbl: "Sessions", totKcalLbl: "Total Burned", delBtn: "🗑️ Del",
+        noHist: "No logs yet!", confirmDelSingle: "Delete this record?", savedLogAlert: "🎉 Logged!",
+        profTitle: "📊 Profile & Science Math", lblGender: "Sex", optMale: "Male", optFemale: "Female",
+        lblAge: "Age", lblHeight: "Height (cm)", lblStartW: "Start Weight (kg)", lblCurrW: "Current Weight (kg)",
+        btnSave: "💾 Save & Calculate", savedAlert: "✅ Saved & updated!",
+        resBmrLbl: "BMR", resDefLbl: "Daily Deficit", resBurn30Lbl: "30m Burn", resTargetWLbl: "Target (-16kg)",
+        formulaBtn: "📖 View Formulas & Examples ▼",
+        navTrain: "AI Train", navVideos: "Videos", navHistory: "Logs", navProfile: "Math", navGuide: "Index",
+        guideTitle: "📖 10-Move Visual Dictionary", guideSub: "Blue = Left/Lead; Orange = Right/Rear. Tap Voice Demo:", speakDemoBtn: "🔊 Voice Demo",
+        formulaHtml: `<h4>1. BMR</h4>• Male: <code>(10×kg)+(6.25×cm)-(5×age)+5</code><br>• Female: <code>(10×kg)+(6.25×cm)-(5×age)-161</code><h4>2. Deficit</h4>16kg = <b>123,200 kcal</b> ÷ Days Left.<h4>3. Burn</h4><code>METs × kg × Hours</code>`
+    }
+};
+// --- 10-MOVE MIRROR SVG ENGINE (藍=左手/左腳, 橙=右手/右腳) ---
+function getMirrorBoxerSVG(pose) {
+    const body = `
+        <ellipse cx="95" cy="158" rx="42" ry="5" fill="#111"/>
+        <path d="M78 102 L72 154 M112 102 L118 154" stroke="#666" stroke-width="10" stroke-linecap="round"/>
+        <rect x="74" y="50" width="42" height="56" rx="15" fill="#3a3a3a" stroke="#555" stroke-width="2"/>
+        <circle cx="95" cy="29" r="14" fill="#4a4a4a" stroke="#777" stroke-width="2"/>
+        <circle cx="90" cy="27" r="2" fill="#fff"/><circle cx="100" cy="27" r="2" fill="#fff"/>
+    `;
+    const poses = {
+        guard: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
+            <circle cx="72" cy="46" r="13" fill="#29b6f6" stroke="#fff" stroke-width="2"/><text x="72" y="50" font-size="11" font-weight="bold" fill="#000" text-anchor="middle">L</text>
+            <circle cx="118" cy="46" r="13" fill="#ff4500" stroke="#fff" stroke-width="2"/><text x="118" y="50" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">R</text>
+            <text x="95" y="171" font-size="11" fill="#aaa" font-weight="bold" text-anchor="middle">GUARD 雙手護下巴</text></svg>`,
+        jab: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
+            <circle cx="118" cy="46" r="11" fill="#ff4500" opacity="0.55"/>
+            <circle cx="64" cy="50" r="22" fill="#29b6f6" stroke="#fff" stroke-width="3"/><text x="64" y="55" font-size="14" font-weight="900" fill="#000" text-anchor="middle">1 左刺</text>
+            <text x="95" y="171" font-size="11" fill="#29b6f6" font-weight="bold" text-anchor="middle">1 JAB 前手(藍)直線刺出</text></svg>`,
+        cross: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
+            <circle cx="72" cy="46" r="11" fill="#29b6f6" opacity="0.55"/>
+            <circle cx="126" cy="50" r="22" fill="#ff4500" stroke="#fff" stroke-width="3"/><text x="126" y="55" font-size="14" font-weight="900" fill="#fff" text-anchor="middle">2 右直</text>
+            <path d="M135 115 Q110 100 85 110" stroke="#ffb74d" stroke-width="3" fill="none"/>
+            <text x="95" y="171" font-size="11" fill="#ff8a65" font-weight="bold" text-anchor="middle">2 CROSS 後手(橙)轉髖直拳</text></svg>`,
+        hookL: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
+            <circle cx="118" cy="46" r="11" fill="#ff4500" opacity="0.55"/>
+            <path d="M26 42 Q60 22 98 44" stroke="#29b6f6" stroke-width="5" fill="none"/>
+            <circle cx="94" cy="45" r="21" fill="#29b6f6" stroke="#fff" stroke-width="3"/><text x="94" y="50" font-size="14" font-weight="900" fill="#000" text-anchor="middle">3 左勾</text>
+            <text x="95" y="171" font-size="11" fill="#29b6f6" font-weight="bold" text-anchor="middle">3 LEAD HOOK 左手橫向平勾</text></svg>`,
+        hookR: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
+            <circle cx="72" cy="46" r="11" fill="#29b6f6" opacity="0.55"/>
+            <path d="M164 42 Q130 22 92 44" stroke="#ff4500" stroke-width="5" fill="none"/>
+            <circle cx="96" cy="45" r="21" fill="#ff4500" stroke="#fff" stroke-width="3"/><text x="96" y="50" font-size="14" font-weight="900" fill="#fff" text-anchor="middle">4 右勾</text>
+            <text x="95" y="171" font-size="11" fill="#ff8a65" font-weight="bold" text-anchor="middle">4 REAR HOOK 右手橫向平勾</text></svg>`,
+        upperL: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
+            <circle cx="118" cy="46" r="11" fill="#ff4500" opacity="0.55"/>
+            <path d="M72 95 L72 42" stroke="#29b6f6" stroke-width="5" fill="none"/>
+            <circle cx="72" cy="54" r="21" fill="#29b6f6" stroke="#fff" stroke-width="3"/><text x="72" y="59" font-size="14" font-weight="900" fill="#000" text-anchor="middle">5 左上</text>
+            <text x="95" y="171" font-size="11" fill="#29b6f6" font-weight="bold" text-anchor="middle">5 LEAD UPPERCUT 左手上勾</text></svg>`,
+        upperR: `<svg viewBox="0 0 190 175" width="100%" height="100%">${body}
+            <circle cx="72" cy="46" r="11" fill="#29b6f6" opacity="0.55"/>
+            <path d="M118 95 L118 42" stroke="#ff4500" stroke-width="5" fill="none"/>
+            <circle cx="118" cy="54" r="21" fill="#ff4500" stroke="#fff" stroke-width="3"/><text x="118" y="59" font-size="14" font-weight="900" fill="#fff" text-anchor="middle">6 右上</text>
+            <text x="95" y="171" font-size="11" fill="#ff8a65" font-weight="bold" text-anchor="middle">6 REAR UPPERCUT 右手上勾</text></svg>`,
+        slip: `<svg viewBox="0 0 190 175" width="100%" height="100%">
+            <ellipse cx="95" cy="158" rx="42" ry="5" fill="#111"/>
+            <path d="M78 102 L72 154 M112 102 L118 154" stroke="#666" stroke-width="10" stroke-linecap="round"/>
+            <rect x="64" y="52" width="42" height="54" rx="15" transform="rotate(-14 85 80)" fill="#3a3a3a" stroke="#00c853" stroke-width="2.5"/>
+            <circle cx="76" cy="30" r="14" fill="#4a4a4a" stroke="#00c853" stroke-width="2.5"/>
+            <circle cx="58" cy="46" r="11" fill="#29b6f6"/><circle cx="96" cy="44" r="11" fill="#ff4500"/>
+            <path d="M115 24 Q90 14 68 24" stroke="#00c853" stroke-width="3" fill="none"/>
+            <text x="95" y="171" font-size="11" fill="#81c784" font-weight="bold" text-anchor="middle">SLIP 側傾閃過直拳</text></svg>`,
+        roll: `<svg viewBox="0 0 190 175" width="100%" height="100%">
+            <ellipse cx="95" cy="158" rx="48" ry="5" fill="#111"/>
+            <path d="M74 122 L62 154 M116 122 L128 154" stroke="#666" stroke-width="10" stroke-linecap="round"/>
+            <rect x="74" y="74" width="42" height="50" rx="15" fill="#3a3a3a" stroke="#00c853" stroke-width="2.5"/>
+            <circle cx="95" cy="54" r="14" fill="#4a4a4a" stroke="#00c853" stroke-width="2.5"/>
+            <circle cx="72" cy="64" r="11" fill="#29b6f6"/><circle cx="118" cy="64" r="11" fill="#ff4500"/>
+            <path d="M55 22 Q95 44 135 22" stroke="#00c853" stroke-width="3.5" fill="none"/>
+            <text x="95" y="171" font-size="11" fill="#81c784" font-weight="bold" text-anchor="middle">ROLL 屈膝畫U型下潛</text></svg>`,
+        step: `<svg viewBox="0 0 190 175" width="100%" height="100%">
+            <rect x="40" y="25" width="110" height="120" rx="12" fill="#181818" stroke="#444"/>
+            <ellipse cx="75" cy="65" rx="11" ry="20" fill="#29b6f6" stroke="#fff" stroke-width="2"/><text x="75" y="69" font-size="10" font-weight="bold" fill="#000" text-anchor="middle">左腳</text>
+            <path d="M75 40 L75 28 M75 90 L75 104" stroke="#29b6f6" stroke-width="2.5" stroke-dasharray="3,2"/>
+            <ellipse cx="115" cy="105" rx="11" ry="20" fill="#ff4500" stroke="#fff" stroke-width="2"/><text x="115" y="109" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">右腳</text>
+            <path d="M115 80 L115 68 M115 130 L115 142" stroke="#ff4500" stroke-width="2.5" stroke-dasharray="3,2"/>
+            <text x="95" y="171" font-size="11" fill="#81c784" font-weight="bold" text-anchor="middle">STEP 雙腳保持距離前後滑步</text></svg>`,
+        pivot: `<svg viewBox="0 0 190 175" width="100%" height="100%">
+            <rect x="40" y="25" width="110" height="120" rx="12" fill="#181818" stroke="#444"/>
+            <circle cx="75" cy="65" r="16" fill="none" stroke="#29b6f6" stroke-width="2" stroke-dasharray="3,2"/>
+            <ellipse cx="75" cy="65" rx="10" ry="18" fill="#29b6f6" stroke="#fff" stroke-width="2"/><text x="75" y="69" font-size="9" font-weight="bold" fill="#000" text-anchor="middle">軸心</text>
+            <path d="M118 110 Q132 82 112 52" stroke="#ffb74d" stroke-width="3" fill="none"/>
+            <ellipse cx="112" cy="52" rx="10" ry="18" transform="rotate(-40 112 52)" fill="#ff4500" stroke="#fff" stroke-width="2"/>
+            <text x="95" y="171" font-size="11" fill="#ffb74d" font-weight="bold" text-anchor="middle">PIVOT 藍左腳定點・橙右腳轉45°</text></svg>`
+    };
+    return poses[pose] || poses.guard;
+}
+
+const moveDict = [
+    { pose: 'jab', zhTitle: '1號拳：前手刺拳 (Jab)', enTitle: '1: Lead Jab', zhDesc: '【藍色左手】由下巴直線快速彈出，打完立刻收回護臉。', enDesc: 'Blue lead hand snaps straight out from chin and retracts immediately.', speakZh: '一號，前手刺拳', speakEn: 'One, Lead Jab' },
+    { pose: 'cross', zhTitle: '2號拳：後手直拳 (Cross)', enTitle: '2: Rear Cross', zhDesc: '【橙色右手】後腳蹬地、轉動腰髖帶出重直拳，主力燃脂。', enDesc: 'Orange rear hand drives straight with hip rotation for power.', speakZh: '二號，後手直拳', speakEn: 'Two, Rear Cross' },
+    { pose: 'hookL', zhTitle: '3號拳：前手平勾 (Lead Hook)', enTitle: '3: Lead Hook', zhDesc: '【藍色左手】手肘抬平90度，靠轉腰橫向掃擊。', enDesc: 'Blue lead elbow lifts 90 degrees, sweeping horizontally.', speakZh: '三號，前手平勾拳', speakEn: 'Three, Lead Hook' },
+    { pose: 'hookR', zhTitle: '4號拳：後手平勾 (Rear Hook)', enTitle: '4: Rear Hook', zhDesc: '【橙色右手】轉體帶動右手橫向擺擊，左手緊貼下巴防守。', enDesc: 'Orange rear hand swings horizontally while lead guards chin.', speakZh: '四號，後手平勾拳', speakEn: 'Four, Rear Hook' },
+    { pose: 'upperL', zhTitle: '5號拳：前手上勾 (Lead Uppercut)', enTitle: '5: Lead Uppercut', zhDesc: '【藍色左手】膝蓋微蹲蓄力，由下向上垂直頂出。', enDesc: 'Blue lead hand drives upward from a slight knee dip.', speakZh: '五號，前手上勾拳', speakEn: 'Five, Lead Uppercut' },
+    { pose: 'upperR', zhTitle: '6號拳：後手上勾 (Rear Uppercut)', enTitle: '6: Rear Uppercut', zhDesc: '【橙色右手】後腳轉髖發力，右手由下往上垂直擊出。', enDesc: 'Orange rear hand drives vertically upward with hip thrust.', speakZh: '六號，後手上勾拳', speakEn: 'Six, Rear Uppercut' },
+    { pose: 'slip', zhTitle: '步法1：左右搖閃 (Slip)', enTitle: 'Defense 1: Slip', zhDesc: '雙手護臉，利用腰部微側傾閃過直拳。', enDesc: 'Keep hands high, tilt torso slightly left or right.', speakZh: '左右搖閃', speakEn: 'Slip Left and Right' },
+    { pose: 'roll', zhTitle: '步法2：下潛搖避 (Roll)', enTitle: 'Defense 2: Bob & Weave', zhDesc: '雙腿下蹲帶動頭部畫 U 字型閃過勾拳。', enDesc: 'Bend knees in a U-shape motion to duck under hooks.', speakZh: '踎低U型搖避', speakEn: 'Bob and Weave' },
+    { pose: 'step', zhTitle: '步法3：前後滑步 (Step)', enTitle: 'Footwork 3: Step', zhDesc: '向前行藍左腳先跨、橙右腳跟上，雙腳絕不交叉。', enDesc: 'Blue lead foot steps first, Orange rear follows.', speakZh: '前後滑步移動', speakEn: 'Step Forward and Back' },
+    { pose: 'pivot', zhTitle: '步法4：轉體切角 (Pivot)', enTitle: 'Footwork 4: Pivot 45°', zhDesc: '藍左腳掌定點做軸心，橙右腳向外畫圓弧旋轉45度。', enDesc: 'Plant Blue lead foot as pivot; swing Orange rear foot 45°.', speakZh: '前腳軸心轉體切角', speakEn: 'Pivot Forty Five Degrees' }
+];
+
+function renderDictionary() {
+    document.getElementById('dictList').innerHTML = moveDict.map(m => {
+        const titleColor = (m.pose.includes('R') || m.pose === 'cross') ? '#ff8a65' : ((m.pose === 'jab' || m.pose.includes('L')) ? '#29b6f6' : '#81c784');
+        const titleTxt = currentLang === 'zh' ? m.zhTitle : m.enTitle;
+        const descTxt = currentLang === 'zh' ? m.zhDesc : m.enDesc;
+        const speakTxt = currentLang === 'zh' ? m.speakZh : m.speakEn;
+        return `<div class="dict-card"><div class="dict-svg">${getMirrorBoxerSVG(m.pose)}</div><div style="flex:1;"><div style="font-size:0.98rem;font-weight:800;margin-bottom:4px;color:${titleColor}">${titleTxt}</div><div style="font-size:0.8rem;color:#ccc;line-height:1.4;margin-bottom:6px;">${descTxt}</div><button style="background:#333;color:#fff;border:1px solid #555;padding:4px 9px;border-radius:6px;font-size:0.78rem;cursor:pointer;" onclick="speakCommand('${speakTxt}')">${i18n[currentLang].speakDemoBtn}</button></div></div>`;
+    }).join('');
+}
+// --- GOOGLE MEDIAPIPE AI POSE ENGINE (即時關節角度與防掉手糾錯) ---
+let aiCameraActive = false, camStream = null, poseDetector = null, aiLoopId = null;
+let aiTotalFrames = 0, aiGoodFrames = 0;
+
+function calcAngle(a, b, c) {
+    const rad = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x);
+    let deg = Math.abs(rad * 180.0 / Math.PI);
+    return deg > 180 ? 360 - deg : deg;
+}
+
+function onPoseResults(results) {
+    const canvas = document.getElementById('aiCanvas'), ctx = canvas.getContext('2d');
+    const badge = document.getElementById('aiStatusBadge');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!results.poseLandmarks) {
+        badge.innerText = currentLang === 'zh' ? "🔍 請站入鏡頭範圍" : "🔍 Step into frame";
+        badge.style.color = "#ffb300"; return;
+    }
+    const lm = results.poseLandmarks;
+    // Draw arms skeleton (11:L-Shoulder, 13:L-Elbow, 15:L-Wrist, 12:R-Shoulder, 14:R-Elbow, 16:R-Wrist)
+    const drawLimb = (p1, p2, col) => {
+        ctx.beginPath(); ctx.moveTo(p1.x * 155, p1.y * 155); ctx.lineTo(p2.x * 155, p2.y * 155);
+        ctx.strokeStyle = col; ctx.lineWidth = 3.5; ctx.stroke();
+    };
+    drawLimb(lm[11], lm[13], '#29b6f6'); drawLimb(lm[13], lm[15], '#29b6f6');
+    drawLimb(lm[12], lm[14], '#ff4500'); drawLimb(lm[14], lm[16], '#ff4500');
+
+    // AI Form Check: 1) Elbow Hyperextension (>172 deg) 2) Guard Drop (wrist below shoulder when not punching)
+    const angL = calcAngle(lm[11], lm[13], lm[15]), angR = calcAngle(lm[12], lm[14], lm[16]);
+    const noseY = lm[0].y, lWristY = lm[15].y, rWristY = lm[16].y;
+    aiTotalFrames++;
+    let warning = "";
+    if (angL > 173 || angR > 173) {
+        warning = currentLang === 'zh' ? "⚠️ 手肘勿完全鎖死！" : "⚠️ Don't lock elbows!";
+    } else if (lWristY > noseY + 0.25 && rWristY > noseY + 0.25) {
+        warning = currentLang === 'zh' ? "⚠️ 雙手舉高護下巴！" : "⚠️ Keep hands up!";
+    }
+
+    if (warning) {
+        badge.innerText = warning; badge.style.color = "#ff5252";
+    } else {
+        aiGoodFrames++;
+        const score = Math.round((aiGoodFrames / Math.max(1, aiTotalFrames)) * 100);
+        badge.innerText = currentLang === 'zh' ? `✅ 姿勢良好 (${score}%)` : `✅ Good Form (${score}%)`;
+        badge.style.color = "#00e676";
+    }
+}
+
+async function toggleAICamera() {
+    const wrap = document.getElementById('aiCamWrap'), btn = document.getElementById('btnToggleCam');
+    if (aiCameraActive) {
+        aiCameraActive = false; cancelAnimationFrame(aiLoopId);
+        if (camStream) camStream.getTracks().forEach(t => t.stop());
+        wrap.style.display = 'none'; btn.innerText = i18n[currentLang].camOn; btn.className = 'btn btn-secondary btn-sm';
+        return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert(i18n[currentLang].camAlertHttp); return;
+    }
+    try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 320, height: 320 }, audio: false });
+        const vid = document.getElementById('camVideo'); vid.srcObject = camStream;
+        wrap.style.display = 'block'; aiCameraActive = true;
+        btn.innerText = i18n[currentLang].camOff; btn.className = 'btn btn-warn btn-sm';
+        if (!poseDetector && window.Pose) {
+            poseDetector = new Pose({ locateFile: (f) => `https://jsdelivr.net{f}` });
+            poseDetector.setOptions({ modelComplexity: 0, smoothLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+            poseDetector.onResults(onPoseResults);
+        }
+        const processFrame = async () => {
+            if (!aiCameraActive) return;
+            if (poseDetector && vid.readyState >= 2) await poseDetector.send({ image: vid });
+            aiLoopId = requestAnimationFrame(processFrame);
+        };
+        processFrame();
+    } catch (err) { alert(i18n[currentLang].camAlertHttp); }
+}
+
+// --- INDEXEDDB VIDEO LIBRARY (按日期分類儲存與重播清單) ---
+let vidDB = null, mediaRecorder = null, recordedChunks = [], currentClipMeta = null;
+
+const dbReq = indexedDB.open('ShadowFitVideosDB', 1);
+dbReq.onupgradeneeded = (e) => {
+    const db = e.target.result;
+    if (!db.objectStoreNames.contains('clips')) db.createObjectStore('clips', { keyPath: 'id', autoIncrement: true });
+};
+dbReq.onsuccess = (e) => { vidDB = e.target.result; renderVideoLibrary(); };
+
+function startClipRecording(roundNum, comboName) {
+    if (!aiCameraActive || !camStream) return;
+    stopAndSaveClip();
+    recordedChunks = [];
+    aiTotalFrames = 0; aiGoodFrames = 0;
+    const now = new Date();
+    const dateFolder = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+    currentClipMeta = { date: dateFolder, time: timeStr, round: roundNum, combo: comboName };
+    try {
+        mediaRecorder = new MediaRecorder(camStream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+            if (!recordedChunks.length || !vidDB || !currentClipMeta) return;
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const score = aiTotalFrames > 0 ? Math.round((aiGoodFrames / aiTotalFrames) * 100) : 100;
+            const record = { ...currentClipMeta, score: score, blob: blob };
+            const tx = vidDB.transaction('clips', 'readwrite');
+            tx.objectStore('clips').add(record);
+            tx.oncomplete = () => renderVideoLibrary();
+        };
+        mediaRecorder.start();
+    } catch (e) {}
+}
+
+function stopAndSaveClip() {
+    if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+}
+
+function renderVideoLibrary() {
+    if (!vidDB) return;
+    const tx = vidDB.transaction('clips', 'readonly');
+    tx.objectStore('clips').getAll().onsuccess = (e) => {
+        const all = e.target.result.reverse();
+        const container = document.getElementById('videoDateList');
+        if (!all.length) { container.innerHTML = `<div style="text-align:center;color:#888;font-size:0.82rem;padding:15px;">${i18n[currentLang].noVid}</div>`; return; }
+        const groups = {};
+        all.forEach(item => { if (!groups[item.date]) groups[item.date] = []; groups[item.date].push(item); });
+        container.innerHTML = Object.keys(groups).map(dateKey => `
+            <div class="date-group">
+                <div class="date-header"><span>📁 ${dateKey}</span><span>${groups[dateKey].length} 段錄影</span></div>
+                ${groups[dateKey].map(c => `
+                    <div class="vid-item">
+                        <div>
+                            <div style="font-weight:bold;color:#fff;">[R${c.round}] ${c.combo}</div>
+                            <div style="color:#aaa;font-size:0.75rem;">🕒 ${c.time} ｜ AI 評分：<span style="color:${c.score>=75?'#00e676':'#ffb300'};font-weight:bold;">${c.score}%</span></div>
+                        </div>
+                        <div style="display:flex;gap:5px;">
+                            <button class="btn-speak" onclick="playSavedClip(${c.id})">▶ 重播</button>
+                            <button class="btn-speak" onclick="downloadSavedClip(${c.id})">💾</button>
+                            <button class="btn-del-item" onclick="deleteSavedClip(${c.id})">🗑️</button>
+                        </div>
+                    </div>`).join('')}
+            </div>`).join('');
+    };
+}
+
+function playSavedClip(id) {
+    vidDB.transaction('clips', 'readonly').objectStore('clips').get(id).onsuccess = (e) => {
+        const c = e.target.result; if (!c) return;
+        const box = document.getElementById('replayPlayerBox'), vid = document.getElementById('replayVideo');
+        document.getElementById('replayTitle').innerText = `🎬 ${c.date} [R${c.round}] ${c.combo} (AI: ${c.score}%)`;
+        vid.src = URL.createObjectURL(c.blob); box.style.display = 'block'; vid.play();
+    };
+}
+
+function downloadSavedClip(id) {
+    vidDB.transaction('clips', 'readonly').objectStore('clips').get(id).onsuccess = (e) => {
+        const c = e.target.result; if (!c) return;
+        const a = document.createElement('a'); a.href = URL.createObjectURL(c.blob);
+        a.download = `${c.date}_R${c.round}_${c.combo.replace(/\s+/g, '')}.webm`; a.click();
+    };
+}
+
+function deleteSavedClip(id) {
+    if (!confirm(i18n[currentLang].confirmDelSingle)) return;
+    const tx = vidDB.transaction('clips', 'readwrite'); tx.objectStore('clips').delete(id);
+    tx.oncomplete = () => renderVideoLibrary();
+}
+// --- STEP ANIMATION & NEXT COMBO QUEUE (明確做1組＋下一招預告) ---
+let animTimer = null, nextComboObj = null;
+
+function playStepSequence(steps) {
+    clearInterval(animTimer);
+    const stage = document.getElementById('animStage'), pillsEl = document.getElementById('stepPills');
+    let idx = 0;
+    const stepMs = (currentPace === 'beginner') ? 1600 : 900;
+    function renderStep(i) {
+        const s = steps[i];
+        stage.innerHTML = getMirrorBoxerSVG(s.pose);
+        pillsEl.innerHTML = steps.map((st, k) => {
+            let cls = 'step-pill';
+            if (k === i) cls += (st.side === 'L') ? ' active-l' : (st.side === 'R' ? ' active-r' : ' active-d');
+            return `<span class="${cls}">${k + 1}. ${st.label}</span>`;
+        }).join('');
+    }
+    renderStep(0);
+    if (steps.length <= 1) return;
+    animTimer = setInterval(() => { idx = (idx + 1) % steps.length; renderStep(idx); }, stepMs);
+}
+
+const combos = {
+    zh: [
+        { speak: "做一組，一、二、褪後一步", text: "【做 1 組】1 - 2 ＋ 褪後滑步", sub: "藍左刺 → 橙右直 → 滑步後退護臉", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'cross',side:'R',label:'右直(2)'},{pose:'step',side:'D',label:'後滑步'}] },
+        { speak: "做一組，一、一、二、向左閃", text: "【做 1 組】1 - 1 - 2 ＋ 搖閃", sub: "雙刺拳干擾 → 右重直 → 側傾閃避", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'jab',side:'L',label:'再刺(1)'},{pose:'cross',side:'R',label:'右直(2)'},{pose:'slip',side:'D',label:'搖閃'}] },
+        { speak: "做一組，一、二、三、踎低閃避", text: "【做 1 組】1 - 2 - 3 ＋ 下潛搖避", sub: "左刺 → 右直 → 藍左平勾 → 屈膝U型閃", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'cross',side:'R',label:'右直(2)'},{pose:'hookL',side:'L',label:'左勾(3)'},{pose:'roll',side:'D',label:'U型下潛'}] },
+        { speak: "做一組，踎低、三、四、轉身切角", text: "【做 1 組】下潛 ＋ 3 - 4 ＋ 轉體", sub: "U型閃過 → 藍左勾 → 橙右勾 → 轉體45度", steps: [{pose:'roll',side:'D',label:'U型下潛'},{pose:'hookL',side:'L',label:'左勾(3)'},{pose:'hookR',side:'R',label:'右勾(4)'},{pose:'pivot',side:'D',label:'轉體45°'}] },
+        { speak: "做一組，一、二、五、二", text: "【做 1 組】1 - 2 - 5 - 2", sub: "左刺 → 右直 → 藍左上勾 → 橙右重直", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'cross',side:'R',label:'右直(2)'},{pose:'upperL',side:'L',label:'左上勾(5)'},{pose:'cross',side:'R',label:'右直(2)'}] },
+        { speak: "做一組，一、六、三、二", text: "【做 1 組】1 - 6 - 3 - 2", sub: "左刺 → 橙右上勾 → 藍左平勾 → 橙右直", steps: [{pose:'jab',side:'L',label:'左刺(1)'},{pose:'upperR',side:'R',label:'右上勾(6)'},{pose:'hookL',side:'L',label:'左勾(3)'},{pose:'cross',side:'R',label:'右直(2)'}] }
+    ],
+    en: [
+        { speak: "One set, One, Two, Step Back", text: "[1 Set] 1 - 2 + Step Back", sub: "Blue Jab → Orange Cross → Step Back", steps: [{pose:'jab',side:'L',label:'Jab(1)'},{pose:'cross',side:'R',label:'Cross(2)'},{pose:'step',side:'D',label:'Step'}] },
+        { speak: "One set, One, One, Two, Slip", text: "[1 Set] 1 - 1 - 2 + Slip", sub: "Double Jab → Power Cross → Slip", steps: [{pose:'jab',side:'L',label:'Jab(1)'},{pose:'jab',side:'L',label:'Jab(1)'},{pose:'cross',side:'R',label:'Cross(2)'},{pose:'slip',side:'D',label:'Slip'}] },
+        { speak: "One set, One, Two, Three, Roll", text: "[1 Set] 1 - 2 - 3 + Roll", sub: "Jab → Cross → Left Hook → U-Roll", steps: [{pose:'jab',side:'L',label:'Jab(1)'},{pose:'cross',side:'R',label:'Cross(2)'},{pose:'hookL',side:'L',label:'Hook(3)'},{pose:'roll',side:'D',label:'Roll'}] },
+        { speak: "One set, Roll, Three, Four, Pivot", text: "[1 Set] Roll + 3 - 4 + Pivot", sub: "Roll → Left Hook → Right Hook → Pivot 45°", steps: [{pose:'roll',side:'D',label:'Roll'},{pose:'hookL',side:'L',label:'Hook(3)'},{pose:'hookR',side:'R',label:'Hook(4)'},{pose:'pivot',side:'D',label:'Pivot 45°'}] },
+        { speak: "One set, One, Two, Five, Two", text: "[1 Set] 1 - 2 - 5 - 2", sub: "Jab → Cross → Blue Uppercut → Cross", steps: [{pose:'jab',side:'L',label:'Jab(1)'},{pose:'cross',side:'R',label:'Cross(2)'},{pose:'upperL',side:'L',label:'Upper(5)'},{pose:'cross',side:'R',label:'Cross(2)'}] },
+        { speak: "One set, One, Six, Three, Two", text: "[1 Set] 1 - 6 - 3 - 2", sub: "Jab → Orange Uppercut → Hook → Cross", steps: [{pose:'jab',side:'L',label:'Jab(1)'},{pose:'upperR',side:'R',label:'Upper(6)'},{pose:'hookL',side:'L',label:'Hook(3)'},{pose:'cross',side:'R',label:'Cross(2)'}] }
+    ]
+};
+
+// --- CANTONESE VOICE, MUSIC & CALORIE LOGS ---
+let cachedVoices = [];
+function loadVoices() { if ('speechSynthesis' in window) cachedVoices = window.speechSynthesis.getVoices(); }
+if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+function speakCommand(text) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const msg = new SpeechSynthesisUtterance(text);
+    if (currentLang === 'zh') {
+        msg.lang = 'zh-HK';
+        const hk = cachedVoices.find(v => v.lang.toLowerCase().includes('hk') || v.name.toLowerCase().includes('cantonese') || v.name.includes('粵') || v.name.includes('香港'));
+        if (hk) msg.voice = hk;
+    } else { msg.lang = 'en-US'; }
+    msg.rate = (currentPace === 'beginner') ? 0.9 : 1.08;
+    msg.onstart = () => { if (!bgAudio.paused) bgAudio.volume = 0.2; };
+    msg.onend = () => { bgAudio.volume = 0.85; };
+    msg.onerror = () => { bgAudio.volume = 0.85; };
+    window.speechSynthesis.speak(msg);
+}
+
+let playlist = [], currentTrackIdx = 0;
+const bgAudio = document.getElementById('bgAudio'); bgAudio.volume = 0.85;
+function loadMusicFiles(e) { const f = Array.from(e.target.files); if (!f.length) return; playlist = f.map(x => ({ name: x.name, url: URL.createObjectURL(x) })); playTrack(0); }
+function playTrack(idx) { if (!playlist.length) return; currentTrackIdx = (idx + playlist.length) % playlist.length; bgAudio.src = playlist[currentTrackIdx].url; bgAudio.play().catch(() => {}); document.getElementById('musicTitle').innerText = `🎵 (${currentTrackIdx + 1}/${playlist.length}) ${playlist[currentTrackIdx].name}`; }
+function togglePlayMusic() { if (!playlist.length) { document.getElementById('musicInput').click(); return; } if (bgAudio.paused) bgAudio.play(); else bgAudio.pause(); }
+function nextTrack() { if (playlist.length) playTrack(currentTrackIdx + 1); }
+
+function saveWorkoutLog(isAuto) {
+    const user = JSON.parse(localStorage.getItem('sf_user')) || { currW: 85 }, mets = parseFloat(document.getElementById('cfg-mets').value);
+    const burned = Math.round(mets * user.currW * (totalWorkSeconds / 3600)), mins = Math.max(1, Math.round(totalWorkSeconds / 60));
+    if (!isAuto && totalWorkSeconds < 10) { alert(currentLang === 'zh' ? "請先開始訓練至少 10 秒再打卡！" : "Train at least 10s first!"); return; }
+    const logs = JSON.parse(localStorage.getItem('sf_logs')) || [], now = new Date();
+    const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    logs.unshift({ id: Date.now(), date: dateStr, mins: mins, kcal: burned, weight: user.currW });
+    localStorage.setItem('sf_logs', JSON.stringify(logs)); renderHistory(); if (!isAuto) alert(i18n[currentLang].savedLogAlert);
+}
+
+function deleteSingleLog(index) {
+    if (!confirm(i18n[currentLang].confirmDelSingle)) return;
+    const logs = JSON.parse(localStorage.getItem('sf_logs')) || []; logs.splice(index, 1);
+    localStorage.setItem('sf_logs', JSON.stringify(logs)); renderHistory();
+}
+
+function renderHistory() {
+    const logs = JSON.parse(localStorage.getItem('sf_logs')) || [];
+    document.getElementById('res-tot-sess').innerText = logs.length;
+    document.getElementById('res-tot-kcal').innerText = logs.reduce((s, x) => s + (x.kcal || 0), 0);
+    const listEl = document.getElementById('historyList');
+    if (!logs.length) { listEl.innerHTML = `<div style="text-align:center; color:#888; font-size:0.85rem; padding:15px;">${i18n[currentLang].noHist}</div>`; return; }
+    listEl.innerHTML = logs.map((item, idx) => `<div class="log-item" style="background:#252525;padding:10px;border-radius:8px;margin-bottom:8px;border-left:3px solid var(--success);display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;"><div><div style="font-weight:bold;color:#fff;">📅 ${item.date}</div><div style="color:#aaa;font-size:0.8rem;">⏱️ ${item.mins} mins ｜ ⚖️ ${item.weight} kg ｜ <span style="color:#ff8a65;font-weight:bold;">🔥 ${item.kcal} kcal</span></div></div><button class="btn-del-item" onclick="deleteSingleLog(${idx})">${i18n[currentLang].delBtn}</button></div>`).join('');
+}
+function setPace(pace) {
+    currentPace = pace;
+    localStorage.setItem('sf_pace', pace);
+    document.getElementById('paceBeginner').classList.toggle('active', pace === 'beginner');
+    document.getElementById('pacePro').classList.toggle('active', pace === 'pro');
+}
+
+function loadUserData() {
+    const saved = JSON.parse(localStorage.getItem('sf_user')) || { gender: 'male', age: 30, height: 175, startW: 85, currW: 85 };
+    document.getElementById('in-gender').value = saved.gender; document.getElementById('in-age').value = saved.age;
+    document.getElementById('in-height').value = saved.height; document.getElementById('in-start-w').value = saved.startW;
+    document.getElementById('in-curr-w').value = saved.currW; runCalculations(saved);
+}
+
+function saveAndCalculate() {
+    const user = {
+        gender: document.getElementById('in-gender').value, age: parseFloat(document.getElementById('in-age').value) || 30,
+        height: parseFloat(document.getElementById('in-height').value) || 175, startW: parseFloat(document.getElementById('in-start-w').value) || 85,
+        currW: parseFloat(document.getElementById('in-curr-w').value) || 85
+    };
+    localStorage.setItem('sf_user', JSON.stringify(user)); runCalculations(user); alert(i18n[currentLang].savedAlert);
+}
+
+function runCalculations(user) {
+    let bmr = (10 * user.currW) + (6.25 * user.height) - (5 * user.age) + (user.gender === 'male' ? 5 : -161);
+    const daysLeft = Math.ceil(Math.max(new Date('2027-06-23T00:00:00') - new Date(), 86400000) / 86400000);
+    const targetW = (user.startW - 16).toFixed(1), lostW = Math.max(0, user.startW - user.currW).toFixed(1);
+    const dailyDeficit = Math.round((Math.max(0, user.currW - (user.startW - 16)) * 7700) / daysLeft);
+    const burn30 = Math.round(7.8 * user.currW * 0.5);
+    const recMins = Math.max(15, Math.round(((dailyDeficit * 0.45) / (7.8 * user.currW)) * 60));
+
+    document.getElementById('res-bmr').innerText = Math.round(bmr); document.getElementById('res-deficit').innerText = dailyDeficit;
+    document.getElementById('res-burn30').innerText = burn30; document.getElementById('res-target-w').innerText = targetW;
+    const t = i18n[currentLang];
+    document.getElementById('t-days-left').innerText = t.daysLeft(daysLeft); document.getElementById('t-weight-prog').innerText = t.weightProg(lostW);
+    document.getElementById('t-daily-burn-advice').innerText = t.dailyAdvice(dailyDeficit, recMins);
+    document.getElementById('goalBar').style.width = Math.min(100, Math.max(0, (lostW / 16) * 100)) + '%';
+}
+
+let timerInterval = null, isRunning = false, isPaused = false, isRest = false, currentRound = 1, secondsLeft = 180, totalWorkSeconds = 0, comboCountdown = 12;
+
+function playBell() {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)(), osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.5, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+        osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 1.2);
+    } catch(e) {}
+}
+
+function updateButtonStates(state) {
+    const bStart = document.getElementById('btnStart'), bPause = document.getElementById('btnPause'), card = document.getElementById('timerCard'), st = document.getElementById('timerStatus');
+    const t = i18n[currentLang];
+    card.classList.remove('fighting-glow', 'paused-glow');
+    if (state === 'running') {
+        bStart.disabled = true; bStart.innerText = t.btnStart; bPause.disabled = false; bPause.className = 'btn btn-warn';
+        card.classList.add('fighting-glow'); st.style.color = '#ff4500';
+    } else if (state === 'paused') {
+        bStart.disabled = false; bStart.innerText = t.btnResume; bStart.className = 'btn btn-success'; bPause.disabled = true; bPause.className = 'btn btn-secondary';
+        card.classList.add('paused-glow'); st.innerText = t.paused; st.style.color = '#ffb300';
+    } else {
+        bStart.disabled = false; bStart.innerText = t.btnStart; bStart.className = 'btn btn-success'; bPause.disabled = true; bPause.className = 'btn btn-secondary'; st.style.color = '#ffffff';
+    }
+}
+function updateTimerUI() {
+    document.getElementById('timerDisplay').innerText = `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`;
+    const totalRounds = parseInt(document.getElementById('cfg-rounds').value), mets = parseFloat(document.getElementById('cfg-mets').value);
+    const user = JSON.parse(localStorage.getItem('sf_user')) || { currW: 85 };
+    const burned = Math.round(mets * user.currW * (totalWorkSeconds / 3600));
+    document.getElementById('roundIndicator').innerText = i18n[currentLang].roundInd(currentRound, totalRounds, burned);
+}
+
+function triggerNextCombo() {
+    const list = combos[currentLang];
+    if (!nextComboObj) nextComboObj = list[Math.floor(Math.random() * list.length)];
+    const currentObj = nextComboObj;
+    nextComboObj = list[Math.floor(Math.random() * list.length)];
+
+    document.getElementById('coachText').innerText = currentObj.text;
+    document.getElementById('coachSub').innerText = currentObj.sub;
+    document.getElementById('nextPreviewBox').innerText = i18n[currentLang].nextCall(nextComboObj.text.replace(/【.*?】|\[.*?\]/g, '').trim());
+    playStepSequence(currentObj.steps);
+    speakCommand(currentObj.speak);
+
+    comboCountdown = (currentPace === 'beginner') ? 12 : 7;
+    document.getElementById('comboTimeBar').style.width = '100%';
+    startClipRecording(currentRound, currentObj.text.replace(/【.*?】|\[.*?\]/g, '').trim());
+}
+
+function startTimer() {
+    if (isRunning) return;
+    isRunning = true; isPaused = false; updateButtonStates('running'); playBell();
+    document.getElementById('timerStatus').innerText = isRest ? i18n[currentLang].resting : i18n[currentLang].fighting;
+    if (!isRest) triggerNextCombo();
+    timerInterval = setInterval(() => {
+        secondsLeft--;
+        const maxSec = (currentPace === 'beginner') ? 12 : 7;
+        if (!isRest) {
+            totalWorkSeconds++; comboCountdown--;
+            document.getElementById('comboTimeBar').style.width = Math.max(0, (comboCountdown / maxSec) * 100) + '%';
+            if (secondsLeft > 4 && comboCountdown <= 0) triggerNextCombo();
+        }
+        if (secondsLeft <= 0) {
+            playBell(); stopAndSaveClip();
+            const totalRounds = parseInt(document.getElementById('cfg-rounds').value);
+            if (!isRest) {
+                if (currentRound >= totalRounds) {
+                    clearInterval(timerInterval); isRunning = false; updateButtonStates('idle');
+                    document.getElementById('timerStatus').innerText = i18n[currentLang].finished;
+                    playStepSequence([{pose:'guard',side:'D',label:'完成'}]);
+                    speakCommand(currentLang === 'zh' ? "訓練完成，做得好！" : "Workout complete, great job!");
+                    saveWorkoutLog(true); return;
+                }
+                isRest = true; secondsLeft = 60; document.getElementById('timerStatus').innerText = i18n[currentLang].resting;
+                document.getElementById('coachText').innerText = currentLang === 'zh' ? "休息 60 秒" : "Rest 60 Seconds";
+                document.getElementById('coachSub').innerText = currentLang === 'zh' ? "保持深呼吸與原地踏步" : "Deep breaths, keep bouncing lightly";
+                playStepSequence([{pose:'guard',side:'D',label:'休息'}]);
+                speakCommand(currentLang === 'zh' ? "回合結束，休息一分鐘" : "Round over, rest one minute");
+            } else { isRest = false; currentRound++; secondsLeft = 180; document.getElementById('timerStatus').innerText = i18n[currentLang].fighting; triggerNextCombo(); }
+        }
+        updateTimerUI();
+    }, 1000);
+}
+
+function pauseTimer() { if (!isRunning) return; clearInterval(timerInterval); isRunning = false; isPaused = true; clearInterval(animTimer); stopAndSaveClip(); updateButtonStates('paused'); }
+function resetTimer() {
+    clearInterval(timerInterval); clearInterval(animTimer); stopAndSaveClip(); nextComboObj = null;
+    isRunning = false; isPaused = false; isRest = false; currentRound = 1; secondsLeft = 180; totalWorkSeconds = 0;
+    updateButtonStates('idle'); document.getElementById('timerStatus').innerText = i18n[currentLang].ready;
+    document.getElementById('coachText').innerText = i18n[currentLang].coachInit; document.getElementById('coachSub').innerText = i18n[currentLang].coachSub;
+    document.getElementById('nextPreviewBox').innerText = i18n[currentLang].nextWait; document.getElementById('comboTimeBar').style.width = '100%';
+    playStepSequence([{pose:'guard',side:'D',label:'預備'}]); updateTimerUI();
+}
+
+function applyLanguage() {
+    const t = i18n[currentLang];
+    document.getElementById('langBtn').innerText = currentLang === 'zh' ? '廣東話 / EN' : 'EN / 廣東話';
+    document.getElementById('paceBeginner').innerText = t.paceBeg; document.getElementById('pacePro').innerText = t.pacePro;
+    document.getElementById('btnToggleCam').innerText = aiCameraActive ? t.camOff : t.camOn;
+    const map = {
+        't-goal-title': t.goalTitle, 't-timer-title': t.timerTitle, 't-lbl-rounds': t.lblRounds, 't-lbl-intensity': t.lblIntensity,
+        'btnReset': t.btnReset, 'btnSaveLog': t.btnSaveLog, 'btnPickMusic': t.btnPickMusic, 'btnPlayMusic': t.btnPlayMusic, 'btnNextMusic': t.btnNextMusic,
+        't-vid-title': t.vidTitle, 't-vid-sub': t.vidSub, 't-hist-title': t.histTitle, 't-tot-sess-lbl': t.totSessLbl, 't-tot-kcal-lbl': t.totKcalLbl,
+        't-prof-title': t.profTitle, 't-lbl-gender': t.lblGender, 't-lbl-age': t.lblAge, 't-lbl-height': t.lblHeight, 't-lbl-start-w': t.lblStartW,
+        't-lbl-curr-w': t.lblCurrW, 't-btn-save': t.btnSave, 't-res-bmr-lbl': t.resBmrLbl, 't-res-def-lbl': t.resDefLbl,
+        't-res-burn30-lbl': t.resBurn30Lbl, 't-res-target-w-lbl': t.resTargetWLbl, 't-formula-btn': t.formulaBtn,
+        't-guide-title': t.guideTitle, 't-guide-sub': t.guideSub, 'nav-train': t.navTrain, 'nav-videos': t.navVideos, 'nav-history': t.navHistory, 'nav-profile': t.navProfile, 'nav-guide': t.navGuide
+    };
+    for (let id in map) { if (document.getElementById(id)) document.getElementById(id).innerText = map[id]; }
+    const rSel = document.getElementById('cfg-rounds'); rSel.options[0].text = t.roundOpt6; rSel.options[1].text = t.roundOpt8; rSel.options[2].text = t.roundOpt10;
+    const mSel = document.getElementById('cfg-mets'); mSel.options[0].text = t.metOpt1; mSel.options[1].text = t.metOpt2; mSel.options[2].text = t.metOpt3;
+    const gSel = document.getElementById('in-gender'); gSel.options[0].text = t.optMale; gSel.options[1].text = t.optFemale;
+    if (!isRunning && !isPaused) { document.getElementById('timerStatus').innerText = t.ready; document.getElementById('coachText').innerText = t.coachInit; document.getElementById('coachSub').innerText = t.coachSub; document.getElementById('nextPreviewBox').innerText = t.nextWait; updateButtonStates('idle'); }
+    else if (isPaused) { updateButtonStates('paused'); } else { updateButtonStates('running'); }
+    if (!playlist.length) document.getElementById('musicTitle').innerText = t.musicInit;
+    document.getElementById('formulaContent').innerHTML = t.formulaHtml;
+    setPace(currentPace); loadUserData(); updateTimerUI(); renderHistory(); renderDictionary(); renderVideoLibrary();
+}
+
+function toggleLang() { currentLang = (currentLang === 'zh') ? 'en' : 'zh'; localStorage.setItem('sf_lang', currentLang); applyLanguage(); }
+function toggleFormula() { const b = document.getElementById('formulaBox'); b.style.display = (b.style.display === 'block') ? 'none' : 'block'; }
+function switchTab(tab, btn) { document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active')); document.querySelectorAll('nav button').forEach(e => e.classList.remove('active')); document.getElementById('tab-' + tab).classList.add('active'); btn.classList.add('active'); }
+
+playStepSequence([{pose:'guard',side:'D',label:'預備'}]);
+applyLanguage();
+</script>
+</body>
+</html>
